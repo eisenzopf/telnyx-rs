@@ -71,11 +71,15 @@ merging a Release PR:
 
 1. `cargo xtask bump-spec --latest`, then `cargo xtask drift <tag>` for each
    shipped tag (`Messages`, `Profiles`, `Call Commands`, `Conference Commands`,
-   `Call Control Applications`, `Phone Number Search`, `Phone Number Orders`,
-   `Phone Number Reservations`, `Phone Number Configurations`,
-   `Credential Connections`, `FQDN Connections`, `IP Connections`,
-   `Outbound Voice Profiles`, `Credentials`) — review and hand-apply
-   meaningful upstream changes.
+   `Call Control Applications`, `Queue Commands`, `Phone Number Search`,
+   `Phone Number Orders`, `Phone Number Reservations`,
+   `Phone Number Configurations`, `Credential Connections`,
+   `FQDN Connections`, `IP Connections`, `Outbound Voice Profiles`,
+   `Credentials`, `Verify`, `Number Lookup`, `Detail Records`,
+   `Programmable Fax Commands`, `TeXML Applications`, `Media Storage API`,
+   `Brands`, `Campaign`, `Phone Number Campaigns`, `Porting Orders`,
+   `Number Portout`, `SIM Cards`, `SIM Card Groups`, `Chat`) — review and
+   hand-apply meaningful upstream changes.
 2. Run the live smoke suite against a test account:
    `TELNYX_TEST_API_KEY=… cargo test -p telnyx -- --ignored` (or trigger the
    `live smoke` workflow).

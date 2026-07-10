@@ -98,16 +98,22 @@
 //!
 //! | Feature | Default | What it enables |
 //! |---|---|---|
-//! | `messaging`, `calls`, `numbers`, `sip` | ✔ | The product areas |
+//! | `messaging`, `calls`, `numbers`, `sip` | ✔ | The core product areas (messaging includes 10DLC + hosted numbers) |
+//! | `verify`, `lookup`, `reporting`, `fax`, `texml`, `storage`, `porting`, `wireless`, `ai` | ✔ | The remaining product areas |
 //! | `webhooks` | ✔ | Ed25519 signature verification + typed events |
 //! | `rustls-aws-lc` | ✔ | TLS via rustls + aws-lc-rs (reqwest's default; needs cmake/C toolchain) |
 //! | `rustls-ring` | | TLS via rustls + ring (no cmake requirement) |
 //! | `native-tls` | | TLS via the platform stack (OpenSSL/Secure Transport/SChannel) |
 //! | `tracing` | | `tracing` debug events on every request/retry |
+//! | `blocking` | | The synchronous [`blocking::BlockingClient`] facade |
 //!
 //! Enable exactly one TLS feature. With `default-features = false`, pick your
 //! products and a TLS backend, e.g.
 //! `features = ["messaging", "webhooks", "rustls-ring"]`.
+//!
+//! Receiving webhooks with axum? The
+//! [`telnyx-axum`](https://crates.io/crates/telnyx-axum) companion crate
+//! provides a verified-event extractor.
 
 mod client;
 mod error;

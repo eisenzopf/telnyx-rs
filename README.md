@@ -106,15 +106,29 @@ Full axum server: [`examples/webhook_server.rs`](telnyx/examples/webhook_server.
 
 | Product | Module | Highlights |
 |---|---|---|
-| Messaging | `telnyx::messaging` | send (+ long/short code, number pool, group MMS, scheduling), get/cancel, messaging profiles |
-| Voice / Call Control | `telnyx::calls` | dial + 27 commands (answer, bridge, gather, speak, playback, record, transfer, streaming, transcription, …), conferences, applications, `client_state` helpers |
-| Phone Numbers | `telnyx::numbers` | inventory search, orders, reservations, owned-number management, voice/messaging settings |
+| Messaging | `telnyx::messaging` | send (+ long/short code, number pool, group MMS, scheduling), get/cancel, messaging profiles, 10DLC brands/campaigns, hosted numbers |
+| Voice / Call Control | `telnyx::calls` | dial + 27 commands (answer, bridge, gather, speak, playback, record, transfer, streaming, transcription, …), conferences, queues, applications, `client_state` helpers |
+| Phone Numbers | `telnyx::numbers` | inventory search, orders, reservations, owned-number management, voice/messaging/voicemail settings |
 | SIP Trunking | `telnyx::sip` | credential/FQDN/IP connections, outbound voice profiles, telephony credentials + WebRTC tokens |
-| Webhooks | `telnyx::webhooks` | Ed25519 verification, 22 typed event payloads, lossless fallback |
+| Verify (2FA) | `telnyx::verify` | SMS/call/flashcall/WhatsApp triggers, code checks, verify profiles |
+| Number Lookup | `telnyx::lookup` | carrier, caller-name, portability data |
+| Detail Records | `telnyx::reporting` | billed usage (CDR/MDR) search across every product |
+| Fax | `telnyx::fax` | send/list/cancel/refresh + typed `fax.*` events |
+| TeXML | `telnyx::texml` | TeXML application CRUD |
+| Media storage | `telnyx::storage` | upload-by-URL, metadata, binary download |
+| Porting | `telnyx::porting` | porting orders (create → confirm → activate), port-out tracking |
+| Wireless / IoT | `telnyx::wireless` | SIM cards (+ enable/disable), SIM card groups |
+| AI | `telnyx::ai` | OpenAI-compatible chat completions, model catalog |
+| Webhooks | `telnyx::webhooks` | Ed25519 verification, 45+ typed event payloads, lossless fallback |
 
-Everything else (Verify 2FA, Lookup, Fax, TeXML, porting, wireless, AI, …) is
-reachable **today** through the escape hatch with the same auth, retries, and
-error parsing:
+Receiving webhooks with axum? The
+[`telnyx-axum`](telnyx-axum/README.md) companion crate provides a
+one-line verified-event extractor. Prefer sync code? Enable the `blocking`
+feature for `telnyx::blocking::BlockingClient`.
+
+Everything not listed (email, video rooms, networking, managed accounts, …)
+is reachable **today** through the escape hatch with the same auth, retries,
+and error parsing:
 
 ```rust,no_run
 # async fn demo(client: telnyx::Client) -> Result<(), telnyx::Error> {
@@ -145,12 +159,14 @@ $ cargo run --example outbound_ivr -- <to> <from> <connection_id> <public-webhoo
 
 | Feature | Default | What it enables |
 |---|---|---|
-| `messaging`, `calls`, `numbers`, `sip` | ✔ | Product areas |
+| `messaging`, `calls`, `numbers`, `sip` | ✔ | Core product areas |
+| `verify`, `lookup`, `reporting`, `fax`, `texml`, `storage`, `porting`, `wireless`, `ai` | ✔ | The remaining product areas |
 | `webhooks` | ✔ | Ed25519 verification + typed events |
 | `rustls-aws-lc` | ✔ | TLS via rustls + aws-lc-rs (reqwest's default; needs cmake/C toolchain at build time) |
 | `rustls-ring` | | TLS via rustls + ring (no cmake requirement) |
 | `native-tls` | | Platform TLS (OpenSSL / Secure Transport / SChannel) |
 | `tracing` | | `tracing` debug events for every request/retry |
+| `blocking` | | Synchronous `BlockingClient` facade |
 
 Enable exactly one TLS backend. Lean build example:
 

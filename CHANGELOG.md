@@ -29,6 +29,27 @@ semver policy).
 - Webhooks: Ed25519 signature verification (`verify_strict`, tunable replay
   tolerance), typed `Event` dispatch with 22 typed payloads and a lossless
   `Other` fallback.
+- Verify (2FA): SMS/call/flashcall/WhatsApp triggers, code checks, verify
+  profile CRUD.
+- Number Lookup: carrier, caller-name, and portability data.
+- Detail records: billed-usage search across every product, with
+  `query_pair` pass-through for record-type-specific filters.
+- Call queues (monitoring) and per-number voicemail settings.
+- Programmable fax: send/list/get/delete/cancel/refresh with typed `fax.*`
+  events.
+- TeXML application CRUD and media storage (upload-by-URL, metadata,
+  binary download).
+- 10DLC compliance: brands, campaigns (via campaign builder), and
+  number-to-campaign assignments (TCR camelCase surface).
+- Hosted-messaging number orders.
+- Porting orders (create → update → confirm → cancel/activate) and
+  port-out tracking, plus `porting_order.*`/`portout.*` event types.
+- Wireless: SIM cards (CRUD + enable/disable) and SIM card groups.
+- AI: OpenAI-compatible chat completions and the model catalog.
+- 45+ typed webhook payloads (all call/conference/streaming/SIPREC/fax
+  events), with lossless raw fallback for everything else.
+- `blocking` feature: a synchronous `BlockingClient` facade.
+- `telnyx-axum` companion crate: a verified-webhook axum extractor.
 - Escape hatch (`Client::request/get/post/patch/put/delete`) reaching every
   Telnyx endpoint with the same middleware.
 - `xtask` scaffolder: spec pinning (`fetch-spec`/`bump-spec`), tag inventory,
