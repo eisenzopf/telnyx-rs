@@ -190,6 +190,34 @@ impl Client {
         crate::messaging::MessagingProfiles { client: self }
     }
 
+    /// Search purchasable phone numbers.
+    #[cfg(feature = "numbers")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "numbers")))]
+    pub fn available_phone_numbers(&self) -> crate::numbers::AvailablePhoneNumbers<'_> {
+        crate::numbers::AvailablePhoneNumbers { client: self }
+    }
+
+    /// Purchase phone numbers.
+    #[cfg(feature = "numbers")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "numbers")))]
+    pub fn number_orders(&self) -> crate::numbers::NumberOrders<'_> {
+        crate::numbers::NumberOrders { client: self }
+    }
+
+    /// Hold phone numbers during a purchase flow.
+    #[cfg(feature = "numbers")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "numbers")))]
+    pub fn number_reservations(&self) -> crate::numbers::NumberReservations<'_> {
+        crate::numbers::NumberReservations { client: self }
+    }
+
+    /// Manage the phone numbers you own.
+    #[cfg(feature = "numbers")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "numbers")))]
+    pub fn phone_numbers(&self) -> crate::numbers::PhoneNumbers<'_> {
+        crate::numbers::PhoneNumbers { client: self }
+    }
+
     // ---- Escape hatch -----------------------------------------------------
     //
     // Typed coverage grows release by release; these let you call any of the

@@ -122,6 +122,10 @@ pub mod types;
 #[cfg_attr(docsrs, doc(cfg(feature = "messaging")))]
 pub mod messaging;
 
+#[cfg(feature = "numbers")]
+#[cfg_attr(docsrs, doc(cfg(feature = "numbers")))]
+pub mod numbers;
+
 #[cfg(feature = "webhooks")]
 #[cfg_attr(docsrs, doc(cfg(feature = "webhooks")))]
 pub mod webhooks;
