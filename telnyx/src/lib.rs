@@ -158,6 +158,18 @@ pub mod texml;
 #[cfg_attr(docsrs, doc(cfg(feature = "storage")))]
 pub mod storage;
 
+#[cfg(feature = "porting")]
+#[cfg_attr(docsrs, doc(cfg(feature = "porting")))]
+pub mod porting;
+
+#[cfg(feature = "wireless")]
+#[cfg_attr(docsrs, doc(cfg(feature = "wireless")))]
+pub mod wireless;
+
+#[cfg(feature = "ai")]
+#[cfg_attr(docsrs, doc(cfg(feature = "ai")))]
+pub mod ai;
+
 #[cfg(feature = "webhooks")]
 #[cfg_attr(docsrs, doc(cfg(feature = "webhooks")))]
 pub mod webhooks;

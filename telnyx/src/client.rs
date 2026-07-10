@@ -330,6 +330,71 @@ impl Client {
         crate::storage::Media { client: self }
     }
 
+    /// Manage 10DLC brands (US A2P compliance).
+    #[cfg(feature = "messaging")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "messaging")))]
+    pub fn tendlc_brands(&self) -> crate::messaging::TendlcBrands<'_> {
+        crate::messaging::TendlcBrands { client: self }
+    }
+
+    /// Manage 10DLC campaigns.
+    #[cfg(feature = "messaging")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "messaging")))]
+    pub fn tendlc_campaigns(&self) -> crate::messaging::TendlcCampaigns<'_> {
+        crate::messaging::TendlcCampaigns { client: self }
+    }
+
+    /// Manage 10DLC number-to-campaign assignments.
+    #[cfg(feature = "messaging")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "messaging")))]
+    pub fn tendlc_phone_number_campaigns(&self) -> crate::messaging::PhoneNumberCampaigns<'_> {
+        crate::messaging::PhoneNumberCampaigns { client: self }
+    }
+
+    /// Manage hosted-messaging number orders.
+    #[cfg(feature = "messaging")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "messaging")))]
+    pub fn messaging_hosted_number_orders(
+        &self,
+    ) -> crate::messaging::MessagingHostedNumberOrders<'_> {
+        crate::messaging::MessagingHostedNumberOrders { client: self }
+    }
+
+    /// Manage porting orders (numbers moving to Telnyx).
+    #[cfg(feature = "porting")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "porting")))]
+    pub fn porting_orders(&self) -> crate::porting::PortingOrders<'_> {
+        crate::porting::PortingOrders { client: self }
+    }
+
+    /// Track port-out requests (numbers leaving Telnyx).
+    #[cfg(feature = "porting")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "porting")))]
+    pub fn portouts(&self) -> crate::porting::Portouts<'_> {
+        crate::porting::Portouts { client: self }
+    }
+
+    /// Manage SIM cards.
+    #[cfg(feature = "wireless")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "wireless")))]
+    pub fn sim_cards(&self) -> crate::wireless::SimCards<'_> {
+        crate::wireless::SimCards { client: self }
+    }
+
+    /// Manage SIM card groups.
+    #[cfg(feature = "wireless")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "wireless")))]
+    pub fn sim_card_groups(&self) -> crate::wireless::SimCardGroups<'_> {
+        crate::wireless::SimCardGroups { client: self }
+    }
+
+    /// Telnyx AI inference (chat completions, model catalog).
+    #[cfg(feature = "ai")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "ai")))]
+    pub fn ai(&self) -> crate::ai::Ai<'_> {
+        crate::ai::Ai { client: self }
+    }
+
     // ---- Escape hatch -----------------------------------------------------
     //
     // Typed coverage grows release by release; these let you call any of the

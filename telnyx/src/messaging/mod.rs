@@ -25,8 +25,20 @@
 //! (`message.received`, `message.sent`, `message.finalized`) — see
 //! [`crate::webhooks`].
 
+mod hosted;
 mod models;
 mod params;
+mod tendlc;
+
+pub use hosted::{
+    CreateHostedNumberOrderParams, HostedNumberOrder, HostedPhoneNumber,
+    ListHostedNumberOrdersParams, MessagingHostedNumberOrders,
+};
+pub use tendlc::{
+    CreateTendlcCampaignParams, PhoneNumberCampaign, PhoneNumberCampaignParams,
+    PhoneNumberCampaigns, TendlcBrand, TendlcBrandParams, TendlcBrands, TendlcCampaign,
+    TendlcCampaigns, TendlcPage,
+};
 
 pub use models::{
     Message, MessageCost, MessageCostBreakdown, MessageDirection, MessageEndpoint, MessageMedia,
