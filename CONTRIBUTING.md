@@ -83,4 +83,7 @@ merging a Release PR:
 2. Run the live smoke suite against a test account:
    `TELNYX_TEST_API_KEY=… cargo test -p telnyx -- --ignored` (or trigger the
    `live smoke` workflow).
-3. `cargo package -p telnyx` must pass cleanly.
+3. `cargo package -p telnyx` must pass cleanly. (`cargo package -p
+   telnyx-axum` only works once `telnyx` is on crates.io — it depends on the
+   published version. release-plz publishes the workspace in dependency
+   order automatically.)
