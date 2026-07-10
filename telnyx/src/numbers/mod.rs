@@ -322,4 +322,58 @@ impl<'a> PhoneNumbers<'a> {
             )
             .json(&params)
     }
+
+    /// Retrieve a number's voicemail configuration.
+    ///
+    /// `GET /phone_numbers/{phone_number_id}/voicemail`
+    pub fn voicemail(&self, id: &str) -> ApiRequest<'a, VoicemailSettings> {
+        self.client.op_data(
+            http::Method::GET,
+            format!("/phone_numbers/{}/voicemail", pct(id)),
+        )
+    }
+
+    /// Enable/configure voicemail on a number (first-time setup).
+    ///
+    /// `POST /phone_numbers/{phone_number_id}/voicemail`
+    pub fn create_voicemail(
+        &self,
+        id: &str,
+        params: VoicemailSettings,
+    ) -> ApiRequest<'a, VoicemailSettings> {
+        self.client
+            .op_data(
+                http::Method::POST,
+                format!("/phone_numbers/{}/voicemail", pct(id)),
+            )
+            .json(&params)
+    }
+
+    /// Update a number's voicemail configuration.
+    ///
+    /// `PATCH /phone_numbers/{phone_number_id}/voicemail`
+    pub fn update_voicemail(
+        &self,
+        id: &str,
+        params: VoicemailSettings,
+    ) -> ApiRequest<'a, VoicemailSettings> {
+        self.client
+            .op_data(
+                http::Method::PATCH,
+                format!("/phone_numbers/{}/voicemail", pct(id)),
+            )
+            .json(&params)
+    }
+}
+
+/// Voicemail configuration of a phone number (both the request body and the
+/// response shape).
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+pub struct VoicemailSettings {
+    /// Whether voicemail is enabled.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    /// The PIN used to access the mailbox.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pin: Option<String>,
 }

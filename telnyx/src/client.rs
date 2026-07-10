@@ -274,6 +274,41 @@ impl Client {
         crate::sip::TelephonyCredentials { client: self }
     }
 
+    /// Trigger and check 2FA verifications.
+    #[cfg(feature = "verify")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "verify")))]
+    pub fn verifications(&self) -> crate::verify::Verifications<'_> {
+        crate::verify::Verifications { client: self }
+    }
+
+    /// Manage verify (2FA) profiles.
+    #[cfg(feature = "verify")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "verify")))]
+    pub fn verify_profiles(&self) -> crate::verify::VerifyProfiles<'_> {
+        crate::verify::VerifyProfiles { client: self }
+    }
+
+    /// Look up carrier/caller-name/portability data for a number.
+    #[cfg(feature = "lookup")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "lookup")))]
+    pub fn number_lookup(&self) -> crate::lookup::NumberLookup<'_> {
+        crate::lookup::NumberLookup { client: self }
+    }
+
+    /// Search billed usage detail records (CDRs/MDRs).
+    #[cfg(feature = "reporting")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "reporting")))]
+    pub fn detail_records(&self) -> crate::reporting::DetailRecords<'_> {
+        crate::reporting::DetailRecords { client: self }
+    }
+
+    /// Inspect call queues.
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    pub fn queues(&self) -> crate::calls::Queues<'_> {
+        crate::calls::Queues { client: self }
+    }
+
     // ---- Escape hatch -----------------------------------------------------
     //
     // Typed coverage grows release by release; these let you call any of the

@@ -43,6 +43,7 @@ mod conferences;
 pub mod events;
 mod models;
 mod params;
+mod queues;
 
 pub use actions::CallControl;
 pub use applications::{
@@ -65,6 +66,7 @@ pub use params::{
     SendDtmfParams, SpeakParams, StreamingStartParams, StreamingStopParams,
     TranscriptionStartParams, TranscriptionStopParams, TransferParams,
 };
+pub use queues::{ListQueueCallsParams, Queue, QueueCall, Queues};
 
 use crate::Client;
 use crate::transport::{ApiRequest, pct};

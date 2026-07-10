@@ -15,12 +15,39 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
-default = ["messaging", "calls", "numbers", "sip", "webhooks", "rustls-aws-lc"]
+default = [
+    "messaging",
+    "calls",
+    "numbers",
+    "sip",
+    "verify",
+    "lookup",
+    "reporting",
+    "fax",
+    "texml",
+    "storage",
+    "porting",
+    "wireless",
+    "ai",
+    "webhooks",
+    "rustls-aws-lc",
+]
 # Product areas (all on by default; disable for leaner builds).
 messaging = []
 numbers = []
 sip = []
 calls = ["dep:uuid"]
+verify = []
+lookup = []
+reporting = []
+fax = []
+texml = []
+storage = []
+porting = []
+wireless = []
+ai = []
+# Synchronous facade (spins up a small tokio runtime internally).
+blocking = ["tokio/rt"]
 # Ed25519 webhook signature verification + typed events.
 webhooks = ["dep:ed25519-dalek"]
 # Instrument the transport with `tracing` spans/events.
