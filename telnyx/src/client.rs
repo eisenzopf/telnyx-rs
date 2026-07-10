@@ -239,6 +239,41 @@ impl Client {
         crate::numbers::PhoneNumbers { client: self }
     }
 
+    /// Manage credential (username/password) SIP connections.
+    #[cfg(feature = "sip")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "sip")))]
+    pub fn credential_connections(&self) -> crate::sip::CredentialConnections<'_> {
+        crate::sip::CredentialConnections { client: self }
+    }
+
+    /// Manage FQDN (DNS-based) SIP connections.
+    #[cfg(feature = "sip")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "sip")))]
+    pub fn fqdn_connections(&self) -> crate::sip::FqdnConnections<'_> {
+        crate::sip::FqdnConnections { client: self }
+    }
+
+    /// Manage IP-authenticated SIP connections.
+    #[cfg(feature = "sip")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "sip")))]
+    pub fn ip_connections(&self) -> crate::sip::IpConnections<'_> {
+        crate::sip::IpConnections { client: self }
+    }
+
+    /// Manage outbound voice profiles.
+    #[cfg(feature = "sip")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "sip")))]
+    pub fn outbound_voice_profiles(&self) -> crate::sip::OutboundVoiceProfiles<'_> {
+        crate::sip::OutboundVoiceProfiles { client: self }
+    }
+
+    /// Manage on-demand telephony credentials.
+    #[cfg(feature = "sip")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "sip")))]
+    pub fn telephony_credentials(&self) -> crate::sip::TelephonyCredentials<'_> {
+        crate::sip::TelephonyCredentials { client: self }
+    }
+
     // ---- Escape hatch -----------------------------------------------------
     //
     // Typed coverage grows release by release; these let you call any of the

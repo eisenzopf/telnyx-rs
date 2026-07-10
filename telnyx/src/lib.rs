@@ -130,6 +130,10 @@ pub mod messaging;
 #[cfg_attr(docsrs, doc(cfg(feature = "numbers")))]
 pub mod numbers;
 
+#[cfg(feature = "sip")]
+#[cfg_attr(docsrs, doc(cfg(feature = "sip")))]
+pub mod sip;
+
 #[cfg(feature = "webhooks")]
 #[cfg_attr(docsrs, doc(cfg(feature = "webhooks")))]
 pub mod webhooks;
