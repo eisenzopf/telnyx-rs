@@ -1,11 +1,27 @@
 # telnyx-rs
 
-An async Rust SDK for the [Telnyx API](https://developers.telnyx.com) — messaging,
-voice / Call Control, phone numbers, SIP trunking, and Ed25519 webhook verification.
+<!-- TODO(release): replace OWNER and uncomment once published
+[![crates.io](https://img.shields.io/crates/v/telnyx.svg)](https://crates.io/crates/telnyx)
+[![docs.rs](https://img.shields.io/docsrs/telnyx)](https://docs.rs/telnyx)
+[![CI](https://github.com/OWNER/telnyx-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/telnyx-rs/actions/workflows/ci.yml)
+-->
 
-> **Status: under construction.** Core client, Messaging, and webhooks are
-> implemented; Phone Numbers, Call Control, and SIP land next — see
-> [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for the roadmap.
+An async Rust SDK for the [Telnyx API](https://developers.telnyx.com) —
+messaging, voice / Call Control, phone numbers, SIP trunking, and Ed25519
+webhook verification.
+
+- **Typed, curated API** for the core telephony products, hand-written against
+  Telnyx's OpenAPI spec — not machine-generated bloat.
+- **Production behavior built in**: retries with jittered exponential backoff
+  (rate-limit aware), 60 s timeouts, typed errors carrying Telnyx error codes +
+  request ids, connection pooling.
+- **Webhooks done right**: Ed25519 signature verification (tunable replay
+  window) and a typed event enum with a lossless fallback.
+- **Forward compatible by construction**: `#[non_exhaustive]` models, all-
+  `Option` response fields, and open enums that preserve unknown values — new
+  API fields and enum values never break deployed binaries.
+- **An escape hatch** to every one of Telnyx's 1,100+ endpoints with the same
+  auth/retry/error machinery, while typed coverage grows.
 
 ## Quickstart
 
@@ -37,16 +53,37 @@ async fn main() -> Result<(), telnyx::Error> {
 }
 ```
 
-Every request gets bearer auth, retries with jittered exponential backoff
-(rate-limit aware), typed errors carrying the Telnyx error codes and request
-id, and per-request overrides (`.timeout(…)`, `.max_retries(…)`,
-`.send_raw()`).
+Every operation returns a lazy `ApiRequest`: `.await` it, or chain
+`.timeout(…)` / `.max_retries(…)` / `.send_raw()` for per-request control.
+
+## Voice / Call Control
+
+Call Control is webhook-driven: dial (or receive) a call, get events at your
+webhook, respond with commands. Commands carry an auto-generated `command_id`
+so retries never double-execute.
+
+```rust,no_run
+use telnyx::calls::{DialParams, SpeakParams};
+
+# async fn demo(client: telnyx::Client) -> Result<(), telnyx::Error> {
+let call = client
+    .calls()
+    .dial(DialParams::new("+13125550101", "+13125550102", "connection-id"))
+    .await?;
+
+let control = client.calls().control(call.call_control_id.unwrap_or_default());
+control.speak(SpeakParams::text("Hello from Rust!", "female")).await?;
+# Ok(())
+# }
+```
+
+See [`examples/outbound_ivr.rs`](telnyx/examples/outbound_ivr.rs) for a full
+dial → answer → gather → speak flow.
 
 ## Receiving webhooks
 
 Telnyx signs every webhook with your account's Ed25519 key. Verify and parse
-in one call (full axum server in
-[`examples/webhook_server.rs`](telnyx/examples/webhook_server.rs)):
+in one call — the verifier needs the **raw request body** exactly as received:
 
 ```rust,no_run
 use telnyx::webhooks::{EventPayload, Verifier};
@@ -56,19 +93,28 @@ let verifier = Verifier::from_env()?; // TELNYX_PUBLIC_KEY from the portal
 
 match verifier.unwrap_headers(&headers, raw_body)?.payload {
     EventPayload::MessageReceived(msg) => println!("inbound: {:?}", msg.text),
+    EventPayload::CallInitiated(call) => println!("ring ring: {:?}", call.from),
     other => println!("unhandled: {other:?}"),
 }
 # Ok(())
 # }
 ```
 
-Verification needs the **raw request body** exactly as received.
+Full axum server: [`examples/webhook_server.rs`](telnyx/examples/webhook_server.rs).
 
-## Uncovered endpoints
+## API coverage
 
-Telnyx's API has 1,100+ operations; typed coverage grows release by release.
-Anything not yet typed is reachable **today** with the same auth, retries, and
-error parsing via the escape hatch:
+| Product | Module | Highlights |
+|---|---|---|
+| Messaging | `telnyx::messaging` | send (+ long/short code, number pool, group MMS, scheduling), get/cancel, messaging profiles |
+| Voice / Call Control | `telnyx::calls` | dial + 27 commands (answer, bridge, gather, speak, playback, record, transfer, streaming, transcription, …), conferences, applications, `client_state` helpers |
+| Phone Numbers | `telnyx::numbers` | inventory search, orders, reservations, owned-number management, voice/messaging settings |
+| SIP Trunking | `telnyx::sip` | credential/FQDN/IP connections, outbound voice profiles, telephony credentials + WebRTC tokens |
+| Webhooks | `telnyx::webhooks` | Ed25519 verification, 22 typed event payloads, lossless fallback |
+
+Everything else (Verify 2FA, Lookup, Fax, TeXML, porting, wireless, AI, …) is
+reachable **today** through the escape hatch with the same auth, retries, and
+error parsing:
 
 ```rust,no_run
 # async fn demo(client: telnyx::Client) -> Result<(), telnyx::Error> {
@@ -80,11 +126,19 @@ let sims: ListResponse<serde_json::Value> = client.get("/sim_cards").await?;
 # }
 ```
 
+Auto-paginate uncovered list endpoints with
+[`telnyx::pagination::stream_pages`](https://docs.rs/telnyx/latest/telnyx/pagination/fn.stream_pages.html).
+Typed coverage grows by demand — open an issue for the endpoints you need
+next.
+
 ## Examples
 
 ```console
 $ cargo run --example send_sms -- +13125550101 +13125550102 "hi"
+$ cargo run --example search_and_order_number -- US
+$ cargo run --example list_all_numbers
 $ cargo run --example webhook_server
+$ cargo run --example outbound_ivr -- <to> <from> <connection_id> <public-webhook-url>
 ```
 
 ## Cargo features
@@ -93,7 +147,7 @@ $ cargo run --example webhook_server
 |---|---|---|
 | `messaging`, `calls`, `numbers`, `sip` | ✔ | Product areas |
 | `webhooks` | ✔ | Ed25519 verification + typed events |
-| `rustls-aws-lc` | ✔ | TLS via rustls + aws-lc-rs (needs cmake/C toolchain at build time) |
+| `rustls-aws-lc` | ✔ | TLS via rustls + aws-lc-rs (reqwest's default; needs cmake/C toolchain at build time) |
 | `rustls-ring` | | TLS via rustls + ring (no cmake requirement) |
 | `native-tls` | | Platform TLS (OpenSSL / Secure Transport / SChannel) |
 | `tracing` | | `tracing` debug events for every request/retry |
@@ -104,10 +158,26 @@ Enable exactly one TLS backend. Lean build example:
 telnyx = { version = "0.1", default-features = false, features = ["messaging", "webhooks", "rustls-ring"] }
 ```
 
+## Behavior notes
+
+- **Retries**: default 2, on connection errors, timeouts, 408, 409, 429, and
+  5xx (matching the official Telnyx SDKs), honoring `x-ratelimit-reset`.
+  `POST /messages` has no server-side idempotency, so a retried send can
+  duplicate — use `.max_retries(0)` per request to opt out. Call Control
+  commands are retry-safe via `command_id` dedupe.
+- **Environment variables**: `TELNYX_API_KEY`, `TELNYX_PUBLIC_KEY`,
+  `TELNYX_BASE_URL` — read only by `Client::from_env()` /
+  `Verifier::from_env()`; the builder is fully explicit.
+- **MSRV**: 1.85 (Rust edition 2024). Bumps are minor-version changes, noted
+  in the changelog.
+- **SemVer**: pre-1.0, breaking changes only in 0.x minor bumps, checked with
+  cargo-semver-checks. Additive API drift (new fields, new enum values) is
+  non-breaking by construction.
+
 ## Contributing
 
 The client core is hand-written; resource models are drafted from Telnyx's
-OpenAPI spec by `cargo xtask scaffold` and curated by hand. See
+pinned OpenAPI spec by `cargo xtask scaffold` and curated by hand. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and the add-a-resource
 recipe.
 
@@ -119,3 +189,5 @@ Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
 Unless you explicitly state otherwise, any contribution intentionally submitted
 for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
 dual licensed as above, without any additional terms or conditions.
+
+*This is a community SDK and is not maintained by Telnyx.*

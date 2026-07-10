@@ -60,3 +60,23 @@ SHA, and bump it deliberately (in its own commit, with `drift` reviewed).
 
 Conventional commits (`feat:`, `fix:`, `docs:`, `chore:`…) — release-plz builds
 the changelog and picks version bumps from them.
+
+## Releasing (maintainers)
+
+Releases are automated by [release-plz](https://release-plz.dev) once the
+GitHub repo has a `CARGO_REGISTRY_TOKEN` secret (a crates.io API token):
+merging to `main` opens/updates a Release PR (version bump + changelog);
+merging the Release PR publishes to crates.io and tags the release. Before
+merging a Release PR:
+
+1. `cargo xtask bump-spec --latest`, then `cargo xtask drift <tag>` for each
+   shipped tag (`Messages`, `Profiles`, `Call Commands`, `Conference Commands`,
+   `Call Control Applications`, `Phone Number Search`, `Phone Number Orders`,
+   `Phone Number Reservations`, `Phone Number Configurations`,
+   `Credential Connections`, `FQDN Connections`, `IP Connections`,
+   `Outbound Voice Profiles`, `Credentials`) — review and hand-apply
+   meaningful upstream changes.
+2. Run the live smoke suite against a test account:
+   `TELNYX_TEST_API_KEY=… cargo test -p telnyx -- --ignored` (or trigger the
+   `live smoke` workflow).
+3. `cargo package -p telnyx` must pass cleanly.
