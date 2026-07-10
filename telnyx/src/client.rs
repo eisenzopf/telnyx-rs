@@ -174,6 +174,22 @@ impl Client {
         &self.inner
     }
 
+    // ---- Resources ---------------------------------------------------------
+
+    /// Send and retrieve SMS/MMS messages.
+    #[cfg(feature = "messaging")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "messaging")))]
+    pub fn messages(&self) -> crate::messaging::Messages<'_> {
+        crate::messaging::Messages { client: self }
+    }
+
+    /// Manage messaging profiles.
+    #[cfg(feature = "messaging")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "messaging")))]
+    pub fn messaging_profiles(&self) -> crate::messaging::MessagingProfiles<'_> {
+        crate::messaging::MessagingProfiles { client: self }
+    }
+
     // ---- Escape hatch -----------------------------------------------------
     //
     // Typed coverage grows release by release; these let you call any of the

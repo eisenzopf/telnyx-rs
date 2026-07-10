@@ -1,0 +1,27 @@
+{
+  "data": {
+    "record_type": "messaging_profile",
+    "id": "4000eba1-a0c0-4563-9925-b25e842a7cb6",
+    "name": "Summer Campaign",
+    "enabled": true,
+    "webhook_url": "https://example.com/hooks/telnyx",
+    "webhook_failover_url": null,
+    "webhook_api_version": "2",
+    "whitelisted_destinations": ["US", "CA"],
+    "number_pool_settings": {
+      "toll_free_weight": 10,
+      "long_code_weight": 1,
+      "skip_unhealthy": true,
+      "sticky_sender": false,
+      "geomatch": false
+    },
+    "url_shortener_settings": null,
+    "alpha_sender": null,
+    "daily_spend_limit": "100.00",
+    "daily_spend_limit_enabled": true,
+    "mms_fall_back_to_sms": false,
+    "mms_transcoding": false,
+    "created_at": "2026-01-01T00:00:00.000Z",
+    "updated_at": "2026-06-01T12:00:00.000Z"
+  }
+}

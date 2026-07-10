@@ -6,6 +6,12 @@
 //! byte string `{timestamp}|{raw_body}`. Verification therefore needs the
 //! **raw request body** — never a re-serialized copy.
 
+mod event;
+mod verify;
+
+pub use event::{DeliveryMeta, Event, EventPayload, EventType};
+pub use verify::{Verifier, unsafe_unwrap};
+
 use std::time::Duration;
 
 /// Header carrying the base64 Ed25519 signature (64 bytes decoded).
@@ -23,6 +29,9 @@ pub enum WebhookError {
     /// The public key was not valid base64 of 32 raw Ed25519 bytes.
     #[error("invalid public key (expected base64 of 32 raw Ed25519 bytes)")]
     InvalidPublicKey,
+    /// `TELNYX_PUBLIC_KEY` is not set (from [`Verifier::from_env`]).
+    #[error("TELNYX_PUBLIC_KEY is not set")]
+    MissingPublicKey,
     /// A required header was missing.
     #[error("missing header `{0}`")]
     MissingHeader(&'static str),

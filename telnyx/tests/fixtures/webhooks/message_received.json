@@ -1,0 +1,39 @@
+{
+  "data": {
+    "record_type": "event",
+    "event_type": "message.received",
+    "id": "0ccc7b54-4df3-4bca-a65a-3da1ecc777f0",
+    "occurred_at": "2026-07-10T18:25:27.521992Z",
+    "payload": {
+      "record_type": "message",
+      "direction": "inbound",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "type": "SMS",
+      "messaging_profile_id": "4000eba1-a0c0-4563-9925-b25e842a7cb6",
+      "from": {
+        "phone_number": "+13125550101",
+        "carrier": "VERIZON",
+        "line_type": "Wireless"
+      },
+      "to": [
+        {
+          "phone_number": "+13125550102",
+          "status": "webhook_delivered",
+          "carrier": "TELNYX LLC",
+          "line_type": "VoIP"
+        }
+      ],
+      "text": "hi there!",
+      "media": [],
+      "encoding": "GSM-7",
+      "parts": 1,
+      "tags": [],
+      "received_at": "2026-07-10T18:25:27.117Z",
+      "errors": []
+    }
+  },
+  "meta": {
+    "attempt": 1,
+    "delivered_to": "https://example.com/hooks/telnyx"
+  }
+}

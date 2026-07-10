@@ -1,0 +1,22 @@
+{
+  "data": {
+    "record_type": "event",
+    "event_type": "call.answered",
+    "id": "5ede0938-8f24-4191-a774-08f4090b7e2a",
+    "occurred_at": "2026-07-10T18:30:00.521992Z",
+    "payload": {
+      "call_control_id": "v3:MdI91X4v9F5jerIMALL6dmChR2Y9dSVOFyLpvkjGivfoNW1KzZKJhA",
+      "call_leg_id": "428c31b6-7af4-4bcb-b7f5-5013ef9657c1",
+      "call_session_id": "428c31b6-abf3-3bc1-b7f4-5013ef9657c1",
+      "client_state": "aGF2ZSBhIG5pY2UgZGF5ID1d",
+      "connection_id": "7267xxxxxxxxxxxxxx",
+      "from": "+13125550101",
+      "to": "+13125550102",
+      "state": "answered"
+    }
+  },
+  "meta": {
+    "attempt": 1,
+    "delivered_to": "https://example.com/hooks/telnyx"
+  }
+}

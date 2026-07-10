@@ -6,16 +6,34 @@
 //! messaging, voice / Call Control, phone numbers, SIP trunking, and Ed25519
 //! webhook verification.
 //!
-//! # Setup
+//! # Quickstart
 //!
-//! Create a **v2** API key in the Mission Control Portal (under **Auth**) and
-//! build a client:
+//! Create a **v2** API key in the Mission Control Portal (under **Auth**),
+//! export it as `TELNYX_API_KEY`, and:
 //!
 //! ```no_run
+//! use telnyx::messaging::SendMessageParams;
+//!
 //! # async fn demo() -> Result<(), telnyx::Error> {
-//! // Reads TELNYX_API_KEY (+ optional TELNYX_BASE_URL, TELNYX_PUBLIC_KEY):
 //! let client = telnyx::Client::from_env()?;
-//! // …or configure explicitly:
+//!
+//! let message = client
+//!     .messages()
+//!     .send(SendMessageParams::sms(
+//!         "+13125550101",
+//!         "+13125550102",
+//!         "hello from telnyx-rs",
+//!     ))
+//!     .await?;
+//! println!("queued {}", message.id.as_deref().unwrap_or("?"));
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! Or configure explicitly:
+//!
+//! ```no_run
+//! # fn demo() -> Result<(), telnyx::Error> {
 //! let client = telnyx::Client::builder()
 //!     .api_key("KEY_from_portal")
 //!     .max_retries(3)
@@ -28,6 +46,28 @@
 //! result, or chain [`timeout`](ApiRequest::timeout) /
 //! [`max_retries`](ApiRequest::max_retries) /
 //! [`send_raw`](ApiRequest::send_raw) for per-request control.
+//!
+//! # Receiving webhooks
+//!
+//! Telnyx signs webhooks with your account's Ed25519 key;
+//! [`webhooks::Verifier`] checks the signature and parses the typed
+//! [`Event`](webhooks::Event) in one call (see `examples/webhook_server.rs`
+//! for a full axum server):
+//!
+//! ```no_run
+//! # fn demo(headers: http::HeaderMap, raw_body: &[u8]) -> Result<(), telnyx::webhooks::WebhookError> {
+//! use telnyx::webhooks::{EventPayload, Verifier};
+//!
+//! let verifier = Verifier::from_env()?; // TELNYX_PUBLIC_KEY
+//! match verifier.unwrap_headers(&headers, raw_body)?.payload {
+//!     EventPayload::MessageReceived(msg) => {
+//!         println!("got: {:?}", msg.text);
+//!     }
+//!     other => println!("unhandled: {other:?}"),
+//! }
+//! # Ok(())
+//! # }
+//! ```
 //!
 //! # Behavior you get on every request
 //!
@@ -77,6 +117,10 @@ mod transport;
 
 pub mod pagination;
 pub mod types;
+
+#[cfg(feature = "messaging")]
+#[cfg_attr(docsrs, doc(cfg(feature = "messaging")))]
+pub mod messaging;
 
 #[cfg(feature = "webhooks")]
 #[cfg_attr(docsrs, doc(cfg(feature = "webhooks")))]
