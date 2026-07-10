@@ -1,0 +1,10 @@
+[workspace]
+resolver = "3"
+members = ["telnyx", "xtask"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+# TODO: replace OWNER with the GitHub owner before publishing.
+repository = "https://github.com/OWNER/telnyx-rs"

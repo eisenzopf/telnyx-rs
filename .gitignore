@@ -1,0 +1,9 @@
+# Build artifacts
+/target
+
+# The pinned OpenAPI spec is 5.3 MB and reproducibly fetchable:
+# `cargo xtask fetch-spec` downloads it at the SHA recorded in spec/SPEC_SHA.
+/spec/spec3.json
+
+# Scaffolder output is disposable raw material — curate into telnyx/src, never commit.
+/scaffold-out/

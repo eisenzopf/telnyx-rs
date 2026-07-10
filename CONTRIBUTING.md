@@ -1,0 +1,62 @@
+# Contributing to telnyx-rs
+
+Thanks for helping! This repo is a Cargo workspace: the published `telnyx` crate
+plus an `xtask` dev tool that implements the **hybrid strategy** — the client
+core is hand-written, while resource models are *drafted* from Telnyx's OpenAPI
+spec and then curated by hand. Generated output is never committed directly.
+
+## Dev setup
+
+```console
+$ git clone <this repo> && cd telnyx-rs
+$ cargo xtask fetch-spec      # downloads the pinned OpenAPI spec (gitignored)
+$ cargo test -p telnyx --all-features
+```
+
+Everything CI checks, you can run locally:
+
+```console
+$ cargo fmt --all
+$ cargo clippy --workspace --all-targets --all-features -- -D warnings
+$ cargo test -p telnyx --all-features
+$ RUSTDOCFLAGS="-D warnings" cargo doc -p telnyx --all-features --no-deps
+```
+
+## The xtask scaffolder
+
+| Command | Purpose |
+|---|---|
+| `cargo xtask fetch-spec` | Download the spec at the SHA pinned in `spec/SPEC_SHA` (sha256-verified) |
+| `cargo xtask bump-spec --latest` | Re-pin to the newest upstream commit |
+| `cargo xtask list-tags` | Inventory of all spec tags + operation counts |
+| `cargo xtask scaffold <TAG>` | Emit draft models/params/ops into `scaffold-out/` |
+| `cargo xtask fixtures <TAG>` | Extract spec examples into `telnyx/tests/fixtures/` |
+| `cargo xtask drift <TAG>` | Diff scaffold output between the pin and a newer commit |
+
+The upstream spec syncs multiple times per day — always work from the pinned
+SHA, and bump it deliberately (in its own commit, with `drift` reviewed).
+
+## Add-a-resource recipe
+
+1. `cargo xtask fetch-spec` (confirm `spec/SPEC_SHA` is current for your PR).
+2. `cargo xtask scaffold <Tag>` and `cargo xtask fixtures <Tag>`.
+3. Create or extend `telnyx/src/<area>/`; move curated code in:
+   - PascalCase types, snake_case fields, `open_enum!` for string enums;
+   - every response field `Option<T>`; params derive `Default` and are
+     constructed with `..Default::default()` (document this on the struct);
+   - doc comment per operation: summary, `METHOD /path`, and a link to the
+     matching page on developers.telnyx.com;
+   - convenience constructors for the common case (like `SendMessageParams::sms`).
+4. Add the accessor on `Client` behind the right feature flag.
+5. Wire pagination (`impl_page_params!` + `list_stream`) for list endpoints.
+6. Tests: happy path, error path, and encoding assertions against the fixtures;
+   a doc-test on the main entry point.
+7. If the resource has webhooks: payload structs in `<area>/events.rs`, arms in
+   `EventType`/`EventPayload`, and a fixture-driven parse test.
+8. Example if it's a headline feature; README coverage row; conventional-commit
+   message (feeds the release-plz changelog).
+
+## Commit style
+
+Conventional commits (`feat:`, `fix:`, `docs:`, `chore:`…) — release-plz builds
+the changelog and picks version bumps from them.

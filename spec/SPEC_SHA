@@ -1,0 +1,5 @@
+# Pinned commit of github.com/team-telnyx/openapi used for scaffolding and fixtures.
+# The upstream spec is auto-synced multiple times per day; never scaffold from a
+# floating ref. Update the pin with: cargo xtask bump-spec --latest
+commit = cecd2aa44e149fed481149797ad283451e8cba7e
+sha256 = 9893728b8a226a11e59495a96a813eaa7d7f4d6faac2b6f5f9f58353d449f96d

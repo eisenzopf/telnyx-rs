@@ -1,0 +1,23 @@
+name: live smoke
+
+# Read-only smoke tests against the real Telnyx API. Never runs on PRs.
+# Requires a TELNYX_TEST_API_KEY repo secret. All tests are #[ignore]d and
+# skip gracefully when the key is absent.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1" # weekly, Monday 06:17 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p telnyx --all-features -- --ignored
+        env:
+          TELNYX_TEST_API_KEY: ${{ secrets.TELNYX_TEST_API_KEY }}
