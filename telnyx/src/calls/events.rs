@@ -396,6 +396,175 @@ pub struct ConferenceEvent {
     pub reason: Option<String>,
 }
 
+/// Generic call-event payload: the shared core fields, used by events whose
+/// payload carries nothing product-specific (`call.hold`, `call.unhold`, …).
+#[derive(Debug, Clone, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CallEventBase {
+    /// Handle of the leg.
+    pub call_control_id: Option<String>,
+    /// Identifies this leg.
+    pub call_leg_id: Option<String>,
+    /// Identifies the session.
+    pub call_session_id: Option<String>,
+    /// The Call Control application handling the call.
+    pub connection_id: Option<String>,
+    /// Your opaque state (base64).
+    pub client_state: Option<String>,
+    /// Caller, when present.
+    pub from: Option<String>,
+    /// Callee, when present.
+    pub to: Option<String>,
+}
+
+/// `call.cost` — billing information for a leg (when enabled on the
+/// application).
+#[derive(Debug, Clone, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CallCost {
+    /// Handle of the leg.
+    pub call_control_id: Option<String>,
+    /// Identifies this leg.
+    pub call_leg_id: Option<String>,
+    /// Identifies the session.
+    pub call_session_id: Option<String>,
+    /// The Call Control application handling the call.
+    pub connection_id: Option<String>,
+    /// Your opaque state (base64).
+    pub client_state: Option<String>,
+    /// Billing group of the call.
+    pub billing_group_id: Option<String>,
+    /// Seconds billed.
+    pub billed_duration_secs: Option<i64>,
+    /// Total cost (decimal string).
+    pub total_cost: Option<String>,
+    /// Per-component cost breakdown.
+    pub cost_parts: Option<serde_json::Value>,
+    /// Cost record status.
+    pub status: Option<String>,
+}
+
+/// `call.fork.started` / `call.fork.stopped` — media forking state.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CallForkEvent {
+    /// Handle of the leg.
+    pub call_control_id: Option<String>,
+    /// Identifies this leg.
+    pub call_leg_id: Option<String>,
+    /// Identifies the session.
+    pub call_session_id: Option<String>,
+    /// The Call Control application handling the call.
+    pub connection_id: Option<String>,
+    /// Your opaque state (base64).
+    pub client_state: Option<String>,
+    /// `raw` or `decrypted`.
+    pub stream_type: Option<String>,
+}
+
+/// `call.refer.{started,completed,failed}` — SIP REFER progress.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CallReferEvent {
+    /// Handle of the leg.
+    pub call_control_id: Option<String>,
+    /// Identifies this leg.
+    pub call_leg_id: Option<String>,
+    /// Identifies the session.
+    pub call_session_id: Option<String>,
+    /// The Call Control application handling the call.
+    pub connection_id: Option<String>,
+    /// Your opaque state (base64).
+    pub client_state: Option<String>,
+    /// Caller.
+    pub from: Option<String>,
+    /// Callee.
+    pub to: Option<String>,
+    /// SIP NOTIFY response code for the REFER.
+    pub sip_notify_response: Option<i64>,
+}
+
+/// `call.transcription` — a chunk of live transcription.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CallTranscription {
+    /// Handle of the leg.
+    pub call_control_id: Option<String>,
+    /// Identifies this leg.
+    pub call_leg_id: Option<String>,
+    /// Identifies the session.
+    pub call_session_id: Option<String>,
+    /// The Call Control application handling the call.
+    pub connection_id: Option<String>,
+    /// Your opaque state (base64).
+    pub client_state: Option<String>,
+    /// The transcript chunk: typically `{transcript, confidence, is_final,
+    /// transcription_track}` (engine-dependent shape).
+    pub transcription_data: Option<serde_json::Value>,
+}
+
+/// `streaming.{started,stopped,failed}` — WebSocket media streaming state.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[non_exhaustive]
+pub struct StreamingEvent {
+    /// Handle of the leg.
+    pub call_control_id: Option<String>,
+    /// Identifies this leg.
+    pub call_leg_id: Option<String>,
+    /// Identifies the session.
+    pub call_session_id: Option<String>,
+    /// The Call Control application handling the call.
+    pub connection_id: Option<String>,
+    /// Your opaque state (base64).
+    pub client_state: Option<String>,
+    /// The `wss://` destination.
+    pub stream_url: Option<String>,
+    /// Identifies the stream (`failed` events).
+    pub stream_id: Option<String>,
+    /// The stream configuration (`failed` events).
+    pub stream_params: Option<serde_json::Value>,
+    /// The stream type (`failed` events).
+    pub stream_type: Option<String>,
+    /// Why the stream failed.
+    pub failure_reason: Option<String>,
+}
+
+/// `siprec.{started,stopped,failed}` — SIPREC session state.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SiprecEvent {
+    /// Handle of the leg.
+    pub call_control_id: Option<String>,
+    /// Identifies this leg.
+    pub call_leg_id: Option<String>,
+    /// Identifies the session.
+    pub call_session_id: Option<String>,
+    /// The Call Control application handling the call.
+    pub connection_id: Option<String>,
+    /// Your opaque state (base64).
+    pub client_state: Option<String>,
+    /// Why the session failed, when it did.
+    pub failure_cause: Option<String>,
+}
+
+/// `conference.{playback,speak}.{started,ended}` — conference-wide audio.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[non_exhaustive]
+pub struct ConferenceMediaEvent {
+    /// The conference id.
+    pub conference_id: Option<String>,
+    /// The Call Control application involved.
+    pub connection_id: Option<String>,
+    /// Session id of the conference creator.
+    pub creator_call_session_id: Option<String>,
+    /// Stored media name being played (playback events).
+    pub media_name: Option<String>,
+    /// URL of the audio being played (playback events).
+    pub media_url: Option<String>,
+    /// When it happened (RFC 3339).
+    pub occurred_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+
 /// `conference.recording.saved` — a conference recording is ready.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[non_exhaustive]

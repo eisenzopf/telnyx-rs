@@ -309,6 +309,27 @@ impl Client {
         crate::calls::Queues { client: self }
     }
 
+    /// Send and track faxes.
+    #[cfg(feature = "fax")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "fax")))]
+    pub fn faxes(&self) -> crate::fax::Faxes<'_> {
+        crate::fax::Faxes { client: self }
+    }
+
+    /// Manage TeXML (Twilio-compatible XML) applications.
+    #[cfg(feature = "texml")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "texml")))]
+    pub fn texml_applications(&self) -> crate::texml::TexmlApplications<'_> {
+        crate::texml::TexmlApplications { client: self }
+    }
+
+    /// Manage stored media (for playback, fax, and hold music).
+    #[cfg(feature = "storage")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "storage")))]
+    pub fn media(&self) -> crate::storage::Media<'_> {
+        crate::storage::Media { client: self }
+    }
+
     // ---- Escape hatch -----------------------------------------------------
     //
     // Typed coverage grows release by release; these let you call any of the

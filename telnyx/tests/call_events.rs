@@ -98,20 +98,21 @@ fn conference_participant_joined_parses_typed() {
 
 #[test]
 fn known_but_untyped_call_event_keeps_raw_payload() {
-    // call.hold is in EventType but has no typed payload — raw JSON preserved.
+    // call.ai_gather.ended is in EventType but has no typed payload — the raw
+    // JSON must be fully preserved.
     let body = serde_json::json!({
         "data": {
-            "event_type": "call.hold",
-            "id": "e_hold",
+            "event_type": "call.ai_gather.ended",
+            "id": "e_ai",
             "occurred_at": "2026-07-10T18:00:00Z",
-            "payload": {"call_control_id": "v3:X", "client_state": null}
+            "payload": {"call_control_id": "v3:X", "result": {"age": 42}}
         }
     })
     .to_string();
     let event = unsafe_unwrap(body.as_bytes()).unwrap();
-    assert_eq!(event.event_type, EventType::CallHold);
+    assert_eq!(event.event_type, EventType::CallAiGatherEnded);
     let EventPayload::Other(raw) = &event.payload else {
         panic!("expected Other payload");
     };
-    assert_eq!(raw["call_control_id"], serde_json::json!("v3:X"));
+    assert_eq!(raw["result"]["age"], serde_json::json!(42));
 }

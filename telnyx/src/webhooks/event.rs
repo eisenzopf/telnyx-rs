@@ -154,6 +154,44 @@ open_enum! {
         ConferenceSpeakEnded => "conference.speak.ended",
         /// A conference recording was saved.
         ConferenceRecordingSaved => "conference.recording.saved",
+        // -- Fax -----------------------------------------------------------
+        /// A fax was accepted and queued.
+        FaxQueued => "fax.queued",
+        /// The fax document was downloaded and converted.
+        FaxMediaProcessed => "fax.media.processed",
+        /// Fax transmission started.
+        FaxSendingStarted => "fax.sending.started",
+        /// The fax was delivered.
+        FaxDelivered => "fax.delivered",
+        /// The fax failed.
+        FaxFailed => "fax.failed",
+        // -- Porting / hosted numbers (payloads not yet typed) ---------------
+        /// A porting order was deleted.
+        PortingOrderDeleted => "porting_order.deleted",
+        /// A porting order's LOA was regenerated.
+        PortingOrderLoaUpdated => "porting_order.loa_updated",
+        /// A porting order's messaging capability changed.
+        PortingOrderMessagingChanged => "porting_order.messaging_changed",
+        /// A comment was added to a porting order.
+        PortingOrderNewComment => "porting_order.new_comment",
+        /// A porting order's sharing token expired.
+        PortingOrderSharingTokenExpired => "porting_order.sharing_token_expired",
+        /// A porting order was split.
+        PortingOrderSplit => "porting_order.split",
+        /// A porting order changed status.
+        PortingOrderStatusChanged => "porting_order.status_changed",
+        /// A port-out request's FOC date changed.
+        PortoutFocDateChanged => "portout.foc_date_changed",
+        /// A comment was added to a port-out request.
+        PortoutNewComment => "portout.new_comment",
+        /// A port-out request changed status.
+        PortoutStatusChanged => "portout.status_changed",
+        /// A hosted-messaging order was created.
+        HostedNumbersOrderCreated => "messaging_hosted_numbers_orders.created",
+        /// A hosted-messaging order was updated.
+        HostedNumbersOrderUpdated => "messaging_hosted_numbers_orders.updated",
+        /// A hosted-messaging order was deleted.
+        HostedNumbersOrderDeleted => "messaging_hosted_numbers_orders.deleted",
     }
 }
 
@@ -259,6 +297,111 @@ pub enum EventPayload {
     #[cfg(feature = "calls")]
     #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
     ConferenceRecordingSaved(crate::calls::events::ConferenceRecordingSaved),
+    /// Call billing data ([`EventType::CallCost`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallCost(crate::calls::events::CallCost),
+    /// The call was put on hold ([`EventType::CallHold`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallHold(crate::calls::events::CallEventBase),
+    /// The call was taken off hold ([`EventType::CallUnhold`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallUnhold(crate::calls::events::CallEventBase),
+    /// Media forking started ([`EventType::CallForkStarted`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallForkStarted(crate::calls::events::CallForkEvent),
+    /// Media forking stopped ([`EventType::CallForkStopped`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallForkStopped(crate::calls::events::CallForkEvent),
+    /// SIP REFER initiated ([`EventType::CallReferStarted`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallReferStarted(crate::calls::events::CallReferEvent),
+    /// SIP REFER completed ([`EventType::CallReferCompleted`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallReferCompleted(crate::calls::events::CallReferEvent),
+    /// SIP REFER failed ([`EventType::CallReferFailed`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallReferFailed(crate::calls::events::CallReferEvent),
+    /// Live transcription text ([`EventType::CallTranscription`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallTranscription(crate::calls::events::CallTranscription),
+    /// Answering-machine greeting analysis finished
+    /// ([`EventType::CallMachineGreetingEnded`] and its premium variant).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallMachineGreetingEnded(crate::calls::events::CallMachineDetectionEnded),
+    /// Media streaming started ([`EventType::StreamingStarted`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    StreamingStarted(crate::calls::events::StreamingEvent),
+    /// Media streaming stopped ([`EventType::StreamingStopped`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    StreamingStopped(crate::calls::events::StreamingEvent),
+    /// Media streaming failed ([`EventType::StreamingFailed`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    StreamingFailed(crate::calls::events::StreamingEvent),
+    /// SIPREC session started ([`EventType::SiprecStarted`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    SiprecStarted(crate::calls::events::SiprecEvent),
+    /// SIPREC session stopped ([`EventType::SiprecStopped`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    SiprecStopped(crate::calls::events::SiprecEvent),
+    /// SIPREC session failed ([`EventType::SiprecFailed`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    SiprecFailed(crate::calls::events::SiprecEvent),
+    /// Conference-wide playback started ([`EventType::ConferencePlaybackStarted`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    ConferencePlaybackStarted(crate::calls::events::ConferenceMediaEvent),
+    /// Conference-wide playback ended ([`EventType::ConferencePlaybackEnded`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    ConferencePlaybackEnded(crate::calls::events::ConferenceMediaEvent),
+    /// Conference-wide speak started ([`EventType::ConferenceSpeakStarted`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    ConferenceSpeakStarted(crate::calls::events::ConferenceMediaEvent),
+    /// Conference-wide speak ended ([`EventType::ConferenceSpeakEnded`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    ConferenceSpeakEnded(crate::calls::events::ConferenceMediaEvent),
+    /// The speaking floor changed ([`EventType::ConferenceFloorChanged`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    ConferenceFloorChanged(crate::calls::events::ConferenceEvent),
+    /// A fax was queued ([`EventType::FaxQueued`]).
+    #[cfg(feature = "fax")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "fax")))]
+    FaxQueued(crate::fax::FaxEvent),
+    /// A fax document was processed ([`EventType::FaxMediaProcessed`]).
+    #[cfg(feature = "fax")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "fax")))]
+    FaxMediaProcessed(crate::fax::FaxEvent),
+    /// Fax transmission started ([`EventType::FaxSendingStarted`]).
+    #[cfg(feature = "fax")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "fax")))]
+    FaxSendingStarted(crate::fax::FaxEvent),
+    /// A fax was delivered ([`EventType::FaxDelivered`]).
+    #[cfg(feature = "fax")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "fax")))]
+    FaxDelivered(crate::fax::FaxEvent),
+    /// A fax failed ([`EventType::FaxFailed`]).
+    #[cfg(feature = "fax")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "fax")))]
+    FaxFailed(crate::fax::FaxEvent),
     /// Untyped payload: an event type without a typed variant (or with its
     /// product feature disabled), or a payload that failed to parse.
     Other(serde_json::Value),
@@ -353,6 +496,68 @@ fn dispatch(event_type: &EventType, raw: serde_json::Value) -> EventPayload {
         EventType::ConferenceRecordingSaved => {
             parse_or_other(raw, EventPayload::ConferenceRecordingSaved)
         }
+        #[cfg(feature = "calls")]
+        EventType::CallCost => parse_or_other(raw, EventPayload::CallCost),
+        #[cfg(feature = "calls")]
+        EventType::CallHold => parse_or_other(raw, EventPayload::CallHold),
+        #[cfg(feature = "calls")]
+        EventType::CallUnhold => parse_or_other(raw, EventPayload::CallUnhold),
+        #[cfg(feature = "calls")]
+        EventType::CallForkStarted => parse_or_other(raw, EventPayload::CallForkStarted),
+        #[cfg(feature = "calls")]
+        EventType::CallForkStopped => parse_or_other(raw, EventPayload::CallForkStopped),
+        #[cfg(feature = "calls")]
+        EventType::CallReferStarted => parse_or_other(raw, EventPayload::CallReferStarted),
+        #[cfg(feature = "calls")]
+        EventType::CallReferCompleted => parse_or_other(raw, EventPayload::CallReferCompleted),
+        #[cfg(feature = "calls")]
+        EventType::CallReferFailed => parse_or_other(raw, EventPayload::CallReferFailed),
+        #[cfg(feature = "calls")]
+        EventType::CallTranscription => parse_or_other(raw, EventPayload::CallTranscription),
+        #[cfg(feature = "calls")]
+        EventType::CallMachineGreetingEnded | EventType::CallMachinePremiumGreetingEnded => {
+            parse_or_other(raw, EventPayload::CallMachineGreetingEnded)
+        }
+        #[cfg(feature = "calls")]
+        EventType::StreamingStarted => parse_or_other(raw, EventPayload::StreamingStarted),
+        #[cfg(feature = "calls")]
+        EventType::StreamingStopped => parse_or_other(raw, EventPayload::StreamingStopped),
+        #[cfg(feature = "calls")]
+        EventType::StreamingFailed => parse_or_other(raw, EventPayload::StreamingFailed),
+        #[cfg(feature = "calls")]
+        EventType::SiprecStarted => parse_or_other(raw, EventPayload::SiprecStarted),
+        #[cfg(feature = "calls")]
+        EventType::SiprecStopped => parse_or_other(raw, EventPayload::SiprecStopped),
+        #[cfg(feature = "calls")]
+        EventType::SiprecFailed => parse_or_other(raw, EventPayload::SiprecFailed),
+        #[cfg(feature = "calls")]
+        EventType::ConferencePlaybackStarted => {
+            parse_or_other(raw, EventPayload::ConferencePlaybackStarted)
+        }
+        #[cfg(feature = "calls")]
+        EventType::ConferencePlaybackEnded => {
+            parse_or_other(raw, EventPayload::ConferencePlaybackEnded)
+        }
+        #[cfg(feature = "calls")]
+        EventType::ConferenceSpeakStarted => {
+            parse_or_other(raw, EventPayload::ConferenceSpeakStarted)
+        }
+        #[cfg(feature = "calls")]
+        EventType::ConferenceSpeakEnded => parse_or_other(raw, EventPayload::ConferenceSpeakEnded),
+        #[cfg(feature = "calls")]
+        EventType::ConferenceFloorChanged => {
+            parse_or_other(raw, EventPayload::ConferenceFloorChanged)
+        }
+        #[cfg(feature = "fax")]
+        EventType::FaxQueued => parse_or_other(raw, EventPayload::FaxQueued),
+        #[cfg(feature = "fax")]
+        EventType::FaxMediaProcessed => parse_or_other(raw, EventPayload::FaxMediaProcessed),
+        #[cfg(feature = "fax")]
+        EventType::FaxSendingStarted => parse_or_other(raw, EventPayload::FaxSendingStarted),
+        #[cfg(feature = "fax")]
+        EventType::FaxDelivered => parse_or_other(raw, EventPayload::FaxDelivered),
+        #[cfg(feature = "fax")]
+        EventType::FaxFailed => parse_or_other(raw, EventPayload::FaxFailed),
         _ => EventPayload::Other(raw),
     }
 }

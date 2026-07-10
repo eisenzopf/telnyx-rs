@@ -196,34 +196,7 @@ pub struct CallControlApplication {
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
-/// Inbound settings of a [`CallControlApplication`].
-#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
-pub struct ApplicationInbound {
-    /// Concurrent inbound call limit (`null` = unlimited).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub channel_limit: Option<i64>,
-    /// Subdomain receiving inbound SIP (`<subdomain>.sip.telnyx.com`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub sip_subdomain: Option<String>,
-    /// Who may call the subdomain: `only_my_connections` or
-    /// `from_anyone`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub sip_subdomain_receive_settings: Option<String>,
-    /// Codecs to offer inbound.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub codecs: Option<Vec<String>>,
-    /// Destination-number format delivered in webhooks.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub inbound_number_format: Option<String>,
-}
-
-/// Outbound settings of a [`CallControlApplication`].
-#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
-pub struct ApplicationOutbound {
-    /// Concurrent outbound call limit (`null` = unlimited).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub channel_limit: Option<i64>,
-    /// Outbound voice profile used for dialing.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub outbound_voice_profile_id: Option<String>,
-}
+// Application inbound/outbound settings are shared with TeXML applications
+// and live in crate::types; re-exported here so `calls::ApplicationInbound`
+// keeps working.
+pub use crate::types::{ApplicationInbound, ApplicationOutbound};

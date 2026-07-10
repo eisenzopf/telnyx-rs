@@ -146,6 +146,18 @@ pub mod lookup;
 #[cfg_attr(docsrs, doc(cfg(feature = "reporting")))]
 pub mod reporting;
 
+#[cfg(feature = "fax")]
+#[cfg_attr(docsrs, doc(cfg(feature = "fax")))]
+pub mod fax;
+
+#[cfg(feature = "texml")]
+#[cfg_attr(docsrs, doc(cfg(feature = "texml")))]
+pub mod texml;
+
+#[cfg(feature = "storage")]
+#[cfg_attr(docsrs, doc(cfg(feature = "storage")))]
+pub mod storage;
+
 #[cfg(feature = "webhooks")]
 #[cfg_attr(docsrs, doc(cfg(feature = "webhooks")))]
 pub mod webhooks;
