@@ -1,0 +1,434 @@
+//! The [`Client`], its builder, and configuration.
+
+use crate::error::Error;
+use crate::transport::{ApiRequest, Extract};
+use std::sync::Arc;
+use std::time::Duration;
+
+/// The default API base URL. Includes the `/v2` prefix — operation paths (and
+/// escape-hatch paths) are appended to it, e.g. `/messages`.
+pub const DEFAULT_BASE_URL: &str = "https://api.telnyx.com/v2";
+
+const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
+const DEFAULT_MAX_RETRIES: u32 = 2;
+
+pub(crate) const ENV_API_KEY: &str = "TELNYX_API_KEY";
+pub(crate) const ENV_BASE_URL: &str = "TELNYX_BASE_URL";
+pub(crate) const ENV_PUBLIC_KEY: &str = "TELNYX_PUBLIC_KEY";
+
+/// A Telnyx v2 API key (`KEY…`). Redacts itself in `Debug` output so it never
+/// leaks into logs.
+#[derive(Clone)]
+pub struct ApiKey(String);
+
+impl ApiKey {
+    /// Wrap an API key string.
+    pub fn new(key: impl Into<String>) -> Self {
+        Self(key.into())
+    }
+
+    pub(crate) fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl From<String> for ApiKey {
+    fn from(s: String) -> Self {
+        Self(s)
+    }
+}
+
+impl From<&str> for ApiKey {
+    fn from(s: &str) -> Self {
+        Self(s.to_owned())
+    }
+}
+
+impl std::fmt::Debug for ApiKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ApiKey(\"KEY…redacted\")")
+    }
+}
+
+/// Retry backoff configuration: exponential with full jitter.
+///
+/// Defaults: base 500 ms, doubling per attempt, capped at 10 s; a 429's
+/// `x-ratelimit-reset` raises the wait, capped at 30 s.
+#[derive(Debug, Clone)]
+pub struct BackoffConfig {
+    pub(crate) base: Duration,
+    pub(crate) max_delay: Duration,
+    pub(crate) max_ratelimit_wait: Duration,
+}
+
+impl BackoffConfig {
+    /// Build a custom backoff: `base * 2^attempt` with full jitter, capped at
+    /// `max_delay`; rate-limited requests wait at least the server's reset
+    /// hint, capped at `max_ratelimit_wait`.
+    pub fn new(base: Duration, max_delay: Duration, max_ratelimit_wait: Duration) -> Self {
+        Self {
+            base,
+            max_delay,
+            max_ratelimit_wait,
+        }
+    }
+}
+
+impl Default for BackoffConfig {
+    fn default() -> Self {
+        Self {
+            base: Duration::from_millis(500),
+            max_delay: Duration::from_secs(10),
+            max_ratelimit_wait: Duration::from_secs(30),
+        }
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct Config {
+    pub(crate) base_url: url::Url,
+    pub(crate) timeout: Duration,
+    pub(crate) max_retries: u32,
+    pub(crate) backoff: BackoffConfig,
+    // Read by the calls / webhooks modules respectively (later phases).
+    #[allow(dead_code)]
+    pub(crate) auto_command_id: bool,
+    #[allow(dead_code)]
+    pub(crate) public_key: Option<String>,
+    pub(crate) user_agent: http::HeaderValue,
+}
+
+#[derive(Debug)]
+pub(crate) struct ClientInner {
+    pub(crate) http: reqwest::Client,
+    pub(crate) cfg: Config,
+    /// `Bearer KEY…` — marked sensitive so `Debug` never prints it.
+    pub(crate) auth_header: http::HeaderValue,
+}
+
+/// The Telnyx API client. Cheap to `Clone` (the connection pool and
+/// configuration live behind an `Arc`).
+///
+/// ```no_run
+/// # async fn demo() -> Result<(), telnyx::Error> {
+/// // Explicit key:
+/// let client = telnyx::Client::new("KEY_from_portal");
+///
+/// // Or from TELNYX_API_KEY (+ optional TELNYX_BASE_URL / TELNYX_PUBLIC_KEY):
+/// let client = telnyx::Client::from_env()?;
+/// # Ok(())
+/// # }
+/// ```
+#[derive(Clone, Debug)]
+pub struct Client {
+    inner: Arc<ClientInner>,
+}
+
+impl Client {
+    /// Build a client with default configuration.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the key contains characters that are invalid in an HTTP
+    /// header (real Telnyx keys never do). Use [`Client::builder`] for
+    /// fallible construction.
+    pub fn new(api_key: impl Into<ApiKey>) -> Self {
+        Self::builder()
+            .api_key(api_key)
+            .build()
+            .expect("default telnyx client configuration is valid")
+    }
+
+    /// Build a client from the environment: `TELNYX_API_KEY` (required),
+    /// `TELNYX_BASE_URL` and `TELNYX_PUBLIC_KEY` (optional).
+    ///
+    /// This is the only constructor that reads environment variables — the
+    /// builder is fully explicit.
+    pub fn from_env() -> Result<Self, Error> {
+        let key = std::env::var(ENV_API_KEY)
+            .map_err(|_| Error::Config(format!("{ENV_API_KEY} is not set")))?;
+        let mut builder = Self::builder().api_key(key);
+        if let Ok(url) = std::env::var(ENV_BASE_URL) {
+            if !url.is_empty() {
+                builder = builder.base_url(url);
+            }
+        }
+        if let Ok(pk) = std::env::var(ENV_PUBLIC_KEY) {
+            if !pk.is_empty() {
+                builder = builder.public_key(pk);
+            }
+        }
+        builder.build()
+    }
+
+    /// Start building a client with custom configuration.
+    pub fn builder() -> ClientBuilder {
+        ClientBuilder::default()
+    }
+
+    pub(crate) fn config(&self) -> &Config {
+        &self.inner.cfg
+    }
+
+    pub(crate) fn inner(&self) -> &ClientInner {
+        &self.inner
+    }
+
+    // ---- Escape hatch -----------------------------------------------------
+    //
+    // Typed coverage grows release by release; these let you call any of the
+    // 1,100+ Telnyx endpoints today with the same auth, retries, error
+    // parsing, and request-id capture as typed operations.
+
+    /// Prepare a request against any API path (relative to the base URL,
+    /// e.g. `"/messages"`). Deserializes the **whole** body — wrap your
+    /// target in [`types::Data`](crate::types::Data) or
+    /// [`ListResponse`](crate::ListResponse) as appropriate.
+    ///
+    /// ```no_run
+    /// # async fn demo() -> Result<(), telnyx::Error> {
+    /// # let client = telnyx::Client::from_env()?;
+    /// use telnyx::ListResponse;
+    ///
+    /// #[derive(serde::Serialize, Default)]
+    /// struct Params {
+    ///     #[serde(rename = "page[size]", skip_serializing_if = "Option::is_none")]
+    ///     page_size: Option<u32>,
+    /// }
+    ///
+    /// let sims: ListResponse<serde_json::Value> = client
+    ///     .request(http::Method::GET, "/sim_cards")
+    ///     .query(&Params { page_size: Some(5) })
+    ///     .await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn request<T>(&self, method: http::Method, path: impl Into<String>) -> ApiRequest<'_, T> {
+        self.op(method, path, Extract::Body)
+    }
+
+    /// `GET` shorthand for [`request`](Self::request).
+    pub fn get<T>(&self, path: impl Into<String>) -> ApiRequest<'_, T> {
+        self.request(http::Method::GET, path)
+    }
+
+    /// `POST` shorthand for [`request`](Self::request) with a JSON body.
+    pub fn post<T>(
+        &self,
+        path: impl Into<String>,
+        body: &(impl serde::Serialize + ?Sized),
+    ) -> ApiRequest<'_, T> {
+        self.request(http::Method::POST, path).json(body)
+    }
+
+    /// `PATCH` shorthand for [`request`](Self::request) with a JSON body.
+    pub fn patch<T>(
+        &self,
+        path: impl Into<String>,
+        body: &(impl serde::Serialize + ?Sized),
+    ) -> ApiRequest<'_, T> {
+        self.request(http::Method::PATCH, path).json(body)
+    }
+
+    /// `PUT` shorthand for [`request`](Self::request) with a JSON body.
+    pub fn put<T>(
+        &self,
+        path: impl Into<String>,
+        body: &(impl serde::Serialize + ?Sized),
+    ) -> ApiRequest<'_, T> {
+        self.request(http::Method::PUT, path).json(body)
+    }
+
+    /// `DELETE` shorthand for [`request`](Self::request).
+    pub fn delete<T>(&self, path: impl Into<String>) -> ApiRequest<'_, T> {
+        self.request(http::Method::DELETE, path)
+    }
+}
+
+/// Builds a [`Client`]. Obtain via [`Client::builder`].
+///
+/// ```no_run
+/// # fn demo() -> Result<(), telnyx::Error> {
+/// use std::time::Duration;
+///
+/// let client = telnyx::Client::builder()
+///     .api_key("KEY_from_portal")
+///     .timeout(Duration::from_secs(15))
+///     .max_retries(3)
+///     .build()?;
+/// # Ok(())
+/// # }
+/// ```
+#[derive(Default)]
+pub struct ClientBuilder {
+    api_key: Option<ApiKey>,
+    base_url: Option<String>,
+    timeout: Option<Duration>,
+    max_retries: Option<u32>,
+    backoff: Option<BackoffConfig>,
+    public_key: Option<String>,
+    auto_command_id: Option<bool>,
+    user_agent_suffix: Option<String>,
+    http_client: Option<reqwest::Client>,
+}
+
+impl ClientBuilder {
+    /// The Telnyx v2 API key (required). Create keys in the Mission Control
+    /// Portal under **Auth**.
+    pub fn api_key(mut self, key: impl Into<ApiKey>) -> Self {
+        self.api_key = Some(key.into());
+        self
+    }
+
+    /// Override the base URL (default [`DEFAULT_BASE_URL`]). Point it at a
+    /// mock server for tests. A path prefix (like the standard `/v2`) is
+    /// preserved when operation paths are appended.
+    pub fn base_url(mut self, url: impl Into<String>) -> Self {
+        self.base_url = Some(url.into());
+        self
+    }
+
+    /// Per-request timeout (default 60 s, matching the official SDKs).
+    pub fn timeout(mut self, timeout: Duration) -> Self {
+        self.timeout = Some(timeout);
+        self
+    }
+
+    /// Retry budget for failed requests (default 2, matching the official
+    /// SDKs). Retried: connection errors, timeouts, 408, 409, 429, and 5xx.
+    pub fn max_retries(mut self, max_retries: u32) -> Self {
+        self.max_retries = Some(max_retries);
+        self
+    }
+
+    /// Customize retry backoff timing (see [`BackoffConfig`]).
+    pub fn backoff(mut self, backoff: BackoffConfig) -> Self {
+        self.backoff = Some(backoff);
+        self
+    }
+
+    /// The account's Ed25519 public key (base64, from the portal) used to
+    /// verify webhook signatures via `Client::webhooks()`.
+    pub fn public_key(mut self, public_key_base64: impl Into<String>) -> Self {
+        self.public_key = Some(public_key_base64.into());
+        self
+    }
+
+    /// Automatically generate a UUID `command_id` on Call Control commands
+    /// that don't set one (default `true`). Telnyx deduplicates commands with
+    /// the same `command_id` per call, which is what makes retried command
+    /// POSTs safe.
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    pub fn auto_command_id(mut self, on: bool) -> Self {
+        self.auto_command_id = Some(on);
+        self
+    }
+
+    /// Append your application's identifier to the `User-Agent` header
+    /// (`telnyx-rs/x.y.z your-app/1.0`).
+    pub fn user_agent_suffix(mut self, suffix: impl Into<String>) -> Self {
+        self.user_agent_suffix = Some(suffix.into());
+        self
+    }
+
+    /// Bring your own `reqwest::Client` (custom proxies, pools, TLS). The
+    /// SDK still sets auth, user-agent, and per-request timeouts.
+    pub fn http_client(mut self, client: reqwest::Client) -> Self {
+        self.http_client = Some(client);
+        self
+    }
+
+    /// Build the client.
+    ///
+    /// Errors ([`Error::Config`]) on a missing API key, an unparseable base
+    /// URL, or header-invalid key/user-agent characters.
+    pub fn build(self) -> Result<Client, Error> {
+        let api_key = self.api_key.ok_or_else(|| {
+            Error::Config("an API key is required — pass ClientBuilder::api_key".into())
+        })?;
+
+        let base_url_str = self.base_url.as_deref().unwrap_or(DEFAULT_BASE_URL);
+        let base_url = url::Url::parse(base_url_str)
+            .map_err(|e| Error::Config(format!("invalid base URL `{base_url_str}`: {e}")))?;
+        if base_url.cannot_be_a_base() {
+            return Err(Error::Config(format!(
+                "invalid base URL `{base_url_str}`: not an HTTP(S) URL"
+            )));
+        }
+
+        let auth_header = {
+            let mut v = http::HeaderValue::from_str(&format!("Bearer {}", api_key.expose()))
+                .map_err(|_| {
+                    Error::Config(
+                        "the API key contains characters that are not valid in an HTTP header"
+                            .into(),
+                    )
+                })?;
+            v.set_sensitive(true);
+            v
+        };
+
+        let mut user_agent = format!("telnyx-rs/{}", env!("CARGO_PKG_VERSION"));
+        if let Some(suffix) = &self.user_agent_suffix {
+            user_agent.push(' ');
+            user_agent.push_str(suffix);
+        }
+        let user_agent = http::HeaderValue::from_str(&user_agent).map_err(|_| {
+            Error::Config("the user-agent suffix contains invalid header characters".into())
+        })?;
+
+        let http = match self.http_client {
+            Some(c) => c,
+            None => reqwest::Client::builder()
+                .connect_timeout(Duration::from_secs(10))
+                .build()
+                .map_err(|e| Error::Config(format!("failed to build the HTTP client: {e}")))?,
+        };
+
+        Ok(Client {
+            inner: Arc::new(ClientInner {
+                http,
+                cfg: Config {
+                    base_url,
+                    timeout: self.timeout.unwrap_or(DEFAULT_TIMEOUT),
+                    max_retries: self.max_retries.unwrap_or(DEFAULT_MAX_RETRIES),
+                    backoff: self.backoff.unwrap_or_default(),
+                    auto_command_id: self.auto_command_id.unwrap_or(true),
+                    public_key: self.public_key,
+                    user_agent,
+                },
+                auth_header,
+            }),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn api_key_debug_is_redacted() {
+        let key = ApiKey::new("KEYsupersecret");
+        assert_eq!(format!("{key:?}"), "ApiKey(\"KEY…redacted\")");
+        let client = Client::new("KEYsupersecret");
+        assert!(!format!("{client:?}").contains("supersecret"));
+    }
+
+    #[test]
+    fn builder_requires_api_key() {
+        let err = Client::builder().build().unwrap_err();
+        assert!(matches!(err, Error::Config(_)), "{err}");
+    }
+
+    #[test]
+    fn builder_rejects_bad_base_url() {
+        let err = Client::builder()
+            .api_key("KEYx")
+            .base_url("not a url")
+            .build()
+            .unwrap_err();
+        assert!(matches!(err, Error::Config(_)), "{err}");
+    }
+}
