@@ -176,6 +176,27 @@ impl Client {
 
     // ---- Resources ---------------------------------------------------------
 
+    /// Dial and command calls (Call Control).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    pub fn calls(&self) -> crate::calls::Calls<'_> {
+        crate::calls::Calls { client: self }
+    }
+
+    /// Manage conferences.
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    pub fn conferences(&self) -> crate::calls::Conferences<'_> {
+        crate::calls::Conferences { client: self }
+    }
+
+    /// Manage Call Control applications.
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    pub fn call_control_applications(&self) -> crate::calls::CallControlApplications<'_> {
+        crate::calls::CallControlApplications { client: self }
+    }
+
     /// Send and retrieve SMS/MMS messages.
     #[cfg(feature = "messaging")]
     #[cfg_attr(docsrs, doc(cfg(feature = "messaging")))]

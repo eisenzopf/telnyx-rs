@@ -1,0 +1,22 @@
+{
+  "data": {
+    "record_type": "event",
+    "event_type": "call.recording.saved",
+    "id": "aab0c9d8-e7f6-4a5b-8c9d-0e1f2a3b4c5d",
+    "occurred_at": "2026-07-10T18:36:00.000000Z",
+    "payload": {
+      "call_leg_id": "428c31b6-7af4-4bcb-b7f5-5013ef9657c1",
+      "call_session_id": "428c31b6-abf3-3bc1-b7f4-5013ef9657c1",
+      "connection_id": "7267xxxxxxxxxxxxxx",
+      "client_state": null,
+      "channels": "dual",
+      "recording_urls": {
+        "wav": "https://s3.example.com/recordings/rec_1.wav?signed"
+      },
+      "public_recording_urls": {},
+      "recording_started_at": "2026-07-10T18:30:05.000000Z",
+      "recording_ended_at": "2026-07-10T18:35:10.000000Z"
+    }
+  },
+  "meta": { "attempt": 2, "delivered_to": "https://example.com/hooks/telnyx" }
+}

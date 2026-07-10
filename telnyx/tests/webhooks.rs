@@ -211,17 +211,18 @@ fn unwrap_headers_reads_the_telnyx_headers() {
 }
 
 #[test]
-fn untyped_event_lands_in_other_with_payload_intact() {
-    // call.answered is a KNOWN type but has no typed payload until the calls
-    // phase — the raw JSON must be fully preserved.
+fn call_events_parse_typed_when_calls_feature_is_on() {
     let event = unsafe_unwrap(CALL_ANSWERED.as_bytes()).unwrap();
     assert_eq!(event.event_type, EventType::CallAnswered);
-    let EventPayload::Other(raw) = &event.payload else {
-        panic!("expected Other payload");
+    let EventPayload::CallAnswered(payload) = &event.payload else {
+        panic!(
+            "expected typed CallAnswered payload, got {:?}",
+            event.payload
+        );
     };
     assert_eq!(
-        raw["call_control_id"],
-        serde_json::json!("v3:MdI91X4v9F5jerIMALL6dmChR2Y9dSVOFyLpvkjGivfoNW1KzZKJhA")
+        payload.call_control_id.as_deref(),
+        Some("v3:MdI91X4v9F5jerIMALL6dmChR2Y9dSVOFyLpvkjGivfoNW1KzZKJhA")
     );
 }
 

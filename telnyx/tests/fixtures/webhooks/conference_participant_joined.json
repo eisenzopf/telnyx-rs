@@ -1,0 +1,17 @@
+{
+  "data": {
+    "record_type": "event",
+    "event_type": "conference.participant.joined",
+    "id": "cc0d9e8f-1a2b-4c3d-9e8f-7a6b5c4d3e2f",
+    "occurred_at": "2026-07-10T18:32:00.250000Z",
+    "payload": {
+      "conference_id": "conf_5a8c9d0e",
+      "call_control_id": "v3:JoinedLegHandle",
+      "call_leg_id": "9a8b7c6d-5e4f-4a3b-8c9d-0e1f2a3b4c5d",
+      "call_session_id": "428c31b6-abf3-3bc1-b7f4-5013ef9657c1",
+      "connection_id": "7267xxxxxxxxxxxxxx",
+      "client_state": null
+    }
+  },
+  "meta": { "attempt": 1, "delivered_to": "https://example.com/hooks/telnyx" }
+}

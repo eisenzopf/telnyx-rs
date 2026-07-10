@@ -181,6 +181,84 @@ pub enum EventPayload {
     #[cfg(feature = "messaging")]
     #[cfg_attr(docsrs, doc(cfg(feature = "messaging")))]
     MessageFinalized(crate::messaging::Message),
+    /// An incoming call arrived / an outgoing leg was created
+    /// ([`EventType::CallInitiated`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallInitiated(crate::calls::events::CallInitiated),
+    /// The call was answered ([`EventType::CallAnswered`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallAnswered(crate::calls::events::CallAnswered),
+    /// The call ended ([`EventType::CallHangup`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallHangup(crate::calls::events::CallHangup),
+    /// The call was bridged ([`EventType::CallBridged`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallBridged(crate::calls::events::CallBridged),
+    /// A DTMF digit arrived ([`EventType::CallDtmfReceived`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallDtmfReceived(crate::calls::events::CallDtmfReceived),
+    /// Digit collection finished ([`EventType::CallGatherEnded`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallGatherEnded(crate::calls::events::CallGatherEnded),
+    /// TTS playback began ([`EventType::CallSpeakStarted`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallSpeakStarted(crate::calls::events::CallSpeakStarted),
+    /// TTS playback finished ([`EventType::CallSpeakEnded`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallSpeakEnded(crate::calls::events::CallSpeakEnded),
+    /// Audio playback began ([`EventType::CallPlaybackStarted`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallPlaybackStarted(crate::calls::events::CallPlaybackStarted),
+    /// Audio playback finished ([`EventType::CallPlaybackEnded`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallPlaybackEnded(crate::calls::events::CallPlaybackEnded),
+    /// A recording is ready ([`EventType::CallRecordingSaved`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallRecordingSaved(crate::calls::events::CallRecordingSaved),
+    /// Answering-machine detection finished
+    /// ([`EventType::CallMachineDetectionEnded`] and its premium variant).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallMachineDetectionEnded(crate::calls::events::CallMachineDetectionEnded),
+    /// The call joined a queue ([`EventType::CallEnqueued`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallEnqueued(crate::calls::events::CallEnqueued),
+    /// The call left a queue ([`EventType::CallDequeued`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    CallDequeued(crate::calls::events::CallDequeued),
+    /// A conference was created ([`EventType::ConferenceCreated`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    ConferenceCreated(crate::calls::events::ConferenceEvent),
+    /// A conference ended ([`EventType::ConferenceEnded`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    ConferenceEnded(crate::calls::events::ConferenceEvent),
+    /// A participant joined ([`EventType::ConferenceParticipantJoined`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    ConferenceParticipantJoined(crate::calls::events::ConferenceEvent),
+    /// A participant left ([`EventType::ConferenceParticipantLeft`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    ConferenceParticipantLeft(crate::calls::events::ConferenceEvent),
+    /// A conference recording is ready ([`EventType::ConferenceRecordingSaved`]).
+    #[cfg(feature = "calls")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+    ConferenceRecordingSaved(crate::calls::events::ConferenceRecordingSaved),
     /// Untyped payload: an event type without a typed variant (or with its
     /// product feature disabled), or a payload that failed to parse.
     Other(serde_json::Value),
@@ -229,6 +307,52 @@ fn dispatch(event_type: &EventType, raw: serde_json::Value) -> EventPayload {
         EventType::MessageSent => parse_or_other(raw, EventPayload::MessageSent),
         #[cfg(feature = "messaging")]
         EventType::MessageFinalized => parse_or_other(raw, EventPayload::MessageFinalized),
+        #[cfg(feature = "calls")]
+        EventType::CallInitiated => parse_or_other(raw, EventPayload::CallInitiated),
+        #[cfg(feature = "calls")]
+        EventType::CallAnswered => parse_or_other(raw, EventPayload::CallAnswered),
+        #[cfg(feature = "calls")]
+        EventType::CallHangup => parse_or_other(raw, EventPayload::CallHangup),
+        #[cfg(feature = "calls")]
+        EventType::CallBridged => parse_or_other(raw, EventPayload::CallBridged),
+        #[cfg(feature = "calls")]
+        EventType::CallDtmfReceived => parse_or_other(raw, EventPayload::CallDtmfReceived),
+        #[cfg(feature = "calls")]
+        EventType::CallGatherEnded => parse_or_other(raw, EventPayload::CallGatherEnded),
+        #[cfg(feature = "calls")]
+        EventType::CallSpeakStarted => parse_or_other(raw, EventPayload::CallSpeakStarted),
+        #[cfg(feature = "calls")]
+        EventType::CallSpeakEnded => parse_or_other(raw, EventPayload::CallSpeakEnded),
+        #[cfg(feature = "calls")]
+        EventType::CallPlaybackStarted => parse_or_other(raw, EventPayload::CallPlaybackStarted),
+        #[cfg(feature = "calls")]
+        EventType::CallPlaybackEnded => parse_or_other(raw, EventPayload::CallPlaybackEnded),
+        #[cfg(feature = "calls")]
+        EventType::CallRecordingSaved => parse_or_other(raw, EventPayload::CallRecordingSaved),
+        #[cfg(feature = "calls")]
+        EventType::CallMachineDetectionEnded | EventType::CallMachinePremiumDetectionEnded => {
+            parse_or_other(raw, EventPayload::CallMachineDetectionEnded)
+        }
+        #[cfg(feature = "calls")]
+        EventType::CallEnqueued => parse_or_other(raw, EventPayload::CallEnqueued),
+        #[cfg(feature = "calls")]
+        EventType::CallDequeued => parse_or_other(raw, EventPayload::CallDequeued),
+        #[cfg(feature = "calls")]
+        EventType::ConferenceCreated => parse_or_other(raw, EventPayload::ConferenceCreated),
+        #[cfg(feature = "calls")]
+        EventType::ConferenceEnded => parse_or_other(raw, EventPayload::ConferenceEnded),
+        #[cfg(feature = "calls")]
+        EventType::ConferenceParticipantJoined => {
+            parse_or_other(raw, EventPayload::ConferenceParticipantJoined)
+        }
+        #[cfg(feature = "calls")]
+        EventType::ConferenceParticipantLeft => {
+            parse_or_other(raw, EventPayload::ConferenceParticipantLeft)
+        }
+        #[cfg(feature = "calls")]
+        EventType::ConferenceRecordingSaved => {
+            parse_or_other(raw, EventPayload::ConferenceRecordingSaved)
+        }
         _ => EventPayload::Other(raw),
     }
 }

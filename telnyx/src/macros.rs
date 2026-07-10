@@ -109,6 +109,25 @@ macro_rules! impl_cursor_params {
     };
 }
 
+/// Wire a Call Control command-params struct into
+/// [`crate::calls::CallCommandParams`]. The struct must have a
+/// `command_id: Option<String>` field.
+#[cfg(feature = "calls")]
+macro_rules! impl_call_command {
+    ($ty:ty) => {
+        impl $crate::calls::CallCommandParams for $ty {
+            fn command_id(&self) -> Option<&str> {
+                self.command_id.as_deref()
+            }
+            fn set_command_id(&mut self, id: String) {
+                self.command_id = Some(id);
+            }
+        }
+    };
+}
+
+#[cfg(feature = "calls")]
+pub(crate) use impl_call_command;
 #[allow(unused_imports)]
 pub(crate) use impl_cursor_params;
 pub(crate) use impl_page_params;

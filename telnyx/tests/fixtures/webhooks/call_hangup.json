@@ -1,0 +1,23 @@
+{
+  "data": {
+    "record_type": "event",
+    "event_type": "call.hangup",
+    "id": "2f2b1b74-9a1c-42e3-8f43-7d16ab0c0f01",
+    "occurred_at": "2026-07-10T18:35:12.100000Z",
+    "payload": {
+      "call_control_id": "v3:MdI91X4v9F5jerIMALL6dmChR2Y9dSVOFyLpvkjGivfoNW1KzZKJhA",
+      "call_leg_id": "428c31b6-7af4-4bcb-b7f5-5013ef9657c1",
+      "call_session_id": "428c31b6-abf3-3bc1-b7f4-5013ef9657c1",
+      "connection_id": "7267xxxxxxxxxxxxxx",
+      "client_state": "eyJvcmRlcl9pZCI6NDJ9",
+      "from": "+13125550101",
+      "to": "+13125550102",
+      "state": "hangup",
+      "hangup_cause": "normal_clearing",
+      "hangup_source": "caller",
+      "sip_hangup_cause": "200",
+      "start_time": "2026-07-10T18:29:59.987654Z"
+    }
+  },
+  "meta": { "attempt": 1, "delivered_to": "https://example.com/hooks/telnyx" }
+}

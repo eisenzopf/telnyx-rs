@@ -118,6 +118,10 @@ mod transport;
 pub mod pagination;
 pub mod types;
 
+#[cfg(feature = "calls")]
+#[cfg_attr(docsrs, doc(cfg(feature = "calls")))]
+pub mod calls;
+
 #[cfg(feature = "messaging")]
 #[cfg_attr(docsrs, doc(cfg(feature = "messaging")))]
 pub mod messaging;
@@ -143,5 +147,7 @@ pub use http;
 pub type Result<T> = std::result::Result<T, Error>;
 
 // Wired into resource modules as product phases land.
+#[cfg(feature = "calls")]
+pub(crate) use macros::impl_call_command;
 #[allow(unused_imports)]
 pub(crate) use macros::{impl_cursor_params, impl_page_params, open_enum};

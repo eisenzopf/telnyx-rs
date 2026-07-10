@@ -1,0 +1,20 @@
+{
+  "data": {
+    "record_type": "event",
+    "event_type": "call.gather.ended",
+    "id": "f1d1a5b0-6c9e-4d8f-9a3b-0e2b6a5c4d3e",
+    "occurred_at": "2026-07-10T18:31:00.500000Z",
+    "payload": {
+      "call_control_id": "v3:MdI91X4v9F5jerIMALL6dmChR2Y9dSVOFyLpvkjGivfoNW1KzZKJhA",
+      "call_leg_id": "428c31b6-7af4-4bcb-b7f5-5013ef9657c1",
+      "call_session_id": "428c31b6-abf3-3bc1-b7f4-5013ef9657c1",
+      "connection_id": "7267xxxxxxxxxxxxxx",
+      "client_state": null,
+      "from": "+13125550101",
+      "to": "+13125550102",
+      "digits": "42#",
+      "status": "valid"
+    }
+  },
+  "meta": { "attempt": 1, "delivered_to": "https://example.com/hooks/telnyx" }
+}
