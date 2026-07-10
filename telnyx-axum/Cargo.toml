@@ -1,0 +1,25 @@
+[package]
+name = "telnyx-axum"
+version = "0.1.0"
+description = "Axum extractor for verified Telnyx webhooks (Ed25519 signature check + typed events)"
+keywords = ["telnyx", "axum", "webhooks", "extractor"]
+categories = ["web-programming", "api-bindings"]
+readme = "README.md"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+axum = { version = "0.8", default-features = false }
+bytes = "1"
+http = "1"
+telnyx = { version = "0.1.0", path = "../telnyx", default-features = false, features = ["webhooks"] }
+
+[dev-dependencies]
+axum = { version = "0.8", features = ["macros"] }
+base64 = "0.22"
+ed25519-dalek = "2.2"
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tower = { version = "0.5", features = ["util"] }

@@ -170,6 +170,10 @@ pub mod wireless;
 #[cfg_attr(docsrs, doc(cfg(feature = "ai")))]
 pub mod ai;
 
+#[cfg(feature = "blocking")]
+#[cfg_attr(docsrs, doc(cfg(feature = "blocking")))]
+pub mod blocking;
+
 #[cfg(feature = "webhooks")]
 #[cfg_attr(docsrs, doc(cfg(feature = "webhooks")))]
 pub mod webhooks;

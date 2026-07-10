@@ -47,7 +47,7 @@ porting = []
 wireless = []
 ai = []
 # Synchronous facade (spins up a small tokio runtime internally).
-blocking = ["tokio/rt"]
+blocking = ["tokio/rt", "tokio/net", "tokio/time"]
 # Ed25519 webhook signature verification + typed events.
 webhooks = ["dep:ed25519-dalek"]
 # Instrument the transport with `tracing` spans/events.
