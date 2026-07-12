@@ -210,7 +210,23 @@ impl VerifyCodeParams {
 }
 
 /// Body for verify-profile create/update (`POST /verify_profiles`,
-/// `PATCH /verify_profiles/{id}`). Create requires `name`.
+/// `PATCH /verify_profiles/{id}`).
+///
+/// Create requires `name` **and at least one channel configuration**
+/// (`sms`, `call`, `flashcall`, or `whatsapp`) — the API rejects a
+/// channel-less profile with error 10015 even though its spec marks every
+/// field optional (confirmed against production). A minimal SMS channel:
+///
+/// ```
+/// # use telnyx::verify::VerifyProfileParams;
+/// let params = VerifyProfileParams {
+///     sms: Some(serde_json::json!({
+///         "whitelisted_destinations": ["US"],
+///         "default_verification_timeout_secs": 300
+///     })),
+///     ..VerifyProfileParams::new("login-2fa")
+/// };
+/// ```
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct VerifyProfileParams {
     /// Display name. Required on create.
@@ -241,7 +257,8 @@ pub struct VerifyProfileParams {
 }
 
 impl VerifyProfileParams {
-    /// The field the API requires on create.
+    /// A profile with `name` set. Add at least one channel configuration
+    /// before creating (see the struct docs).
     pub fn new(name: impl Into<String>) -> Self {
         Self {
             name: Some(name.into()),

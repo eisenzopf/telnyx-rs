@@ -139,9 +139,17 @@ async fn verify_profile_create_delete_cycle() {
     let client = skip_without_write_optin!();
     let name = smoke_name("verify");
 
+    // Production requires at least one channel configuration (error 10015
+    // otherwise), even though the spec marks every field optional.
     let created = client
         .verify_profiles()
-        .create(VerifyProfileParams::new(&name))
+        .create(VerifyProfileParams {
+            sms: Some(serde_json::json!({
+                "whitelisted_destinations": ["US"],
+                "default_verification_timeout_secs": 300
+            })),
+            ..VerifyProfileParams::new(&name)
+        })
         .await
         .expect("create verify profile");
     let id = created.id.clone().expect("created profile has an id");
