@@ -261,19 +261,22 @@ pub fn meter() -> &'static SpendMeter {
 // Tolerance
 // ---------------------------------------------------------------------------
 
-/// Statuses that mean "this product isn't provisioned on the account".
+/// Statuses that mean the account can't reach this operation: product not
+/// provisioned, or feature tier-gated (Telnyx 403 code 10038 "Feature not
+/// permitted" — observed flipping ON for billed lookups between two trial
+/// runs a day apart, so this can change server-side without an SDK change).
 /// Deliberately narrow: `Error::Decode` is a different variant and can never
 /// be swallowed here — catching production drift is this suite's job.
 pub fn is_unprovisioned(e: &telnyx::Error) -> bool {
     matches!(e, telnyx::Error::Api(api) if matches!(api.status.as_u16(), 401 | 403 | 404))
 }
 
-/// Unwrap a live response, tolerating only unprovisioned products.
+/// Unwrap a live response, tolerating only what the account can't reach.
 pub fn ok_or_unprovisioned<T>(what: &str, result: Result<T, telnyx::Error>) -> Option<T> {
     match result {
         Ok(v) => Some(v),
         Err(e) if is_unprovisioned(&e) => {
-            eprintln!("{what}: not provisioned on this account ({e})");
+            eprintln!("{what}: not available on this account ({e}) — skipping");
             None
         }
         Err(other) => panic!("{what}: {other:?}"),
@@ -463,6 +466,46 @@ async fn delete_tolerant(client: &telnyx::Client, kind: &KindSpec, id: &str) -> 
     }
 }
 
+/// Attempts per delete before the ledger keeps the entry for replay.
+pub const DELETE_ATTEMPTS: u32 = 4;
+/// Spacing production call sites pass to [`delete_with_retries`]; unit tests
+/// pass `Duration::ZERO`.
+pub const DELETE_RETRY_SPACING: Duration = Duration::from_secs(1);
+
+/// Run a delete until it succeeds, the resource is already gone (404), or
+/// [`DELETE_ATTEMPTS`] spaced tries are exhausted, printing every failure.
+/// Deleting a resource moments after creating it can hit read-after-write
+/// lag or a transient 429/5xx (a production run lost
+/// `DELETE /telephony_credentials/{id}` this way seconds after the create).
+/// A final `Err` must leave the caller's ledger entry open for replay.
+pub async fn delete_with_retries<F, Fut>(
+    what: &str,
+    spacing: Duration,
+    mut attempt: F,
+) -> Result<(), telnyx::Error>
+where
+    F: FnMut() -> Fut,
+    Fut: Future<Output = Result<(), telnyx::Error>>,
+{
+    let mut last = None;
+    for try_no in 1..=DELETE_ATTEMPTS {
+        match attempt().await {
+            Ok(()) => return Ok(()),
+            // Already gone — including the delete-landed-but-response-failed
+            // case, where the retry observes the 404.
+            Err(telnyx::Error::Api(api)) if api.status.as_u16() == 404 => return Ok(()),
+            Err(e) => {
+                eprintln!("[delete] {what}: attempt {try_no}/{DELETE_ATTEMPTS} failed: {e}");
+                last = Some(e);
+            }
+        }
+        if try_no < DELETE_ATTEMPTS {
+            tokio::time::sleep(spacing).await;
+        }
+    }
+    Err(last.expect("DELETE_ATTEMPTS is at least 1"))
+}
+
 /// Outcome of a write cycle.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -479,7 +522,9 @@ impl WriteCtx {
     /// 2. a panic inside `mutate` is caught, the delete still runs, then the
     ///    panic resumes;
     /// 3. deletion happens BEFORE `mutate`'s checks are asserted, so a failed
-    ///    expectation can't orphan the resource.
+    ///    expectation can't orphan the resource;
+    /// 4. the delete itself retries transients ([`delete_with_retries`]) and
+    ///    treats 404 as already gone.
     pub async fn cycle<T, CF, MF>(
         &self,
         kind: &'static KindSpec,
@@ -530,8 +575,13 @@ impl WriteCtx {
                 let mutate_result = AssertUnwindSafe(mutate(self.client.clone(), id.clone()))
                     .catch_unwind()
                     .await;
-                // Delete BEFORE asserting anything.
-                let delete_err = (kind.delete)(&self.client, id).await.err();
+                // Delete BEFORE asserting anything — with retries, so a
+                // transient right after create can't orphan or flake.
+                let delete_err = delete_with_retries(kind.kind, DELETE_RETRY_SPACING, || {
+                    (kind.delete)(&self.client, id)
+                })
+                .await
+                .err();
                 if delete_err.is_none() {
                     self.janitor.deleted(kind.kind, &name);
                 }
@@ -623,14 +673,18 @@ mod tests {
         assert!(empty_key.key.is_none());
     }
 
-    #[test]
-    fn tolerance_never_swallows_decode() {
-        let decode = telnyx::Error::Decode {
+    fn decode_error() -> telnyx::Error {
+        telnyx::Error::Decode {
             status: http::StatusCode::OK,
             request_id: None,
             body_snippet: "x".into(),
             source: serde_json::from_str::<i32>("x").unwrap_err(),
-        };
+        }
+    }
+
+    #[test]
+    fn tolerance_never_swallows_decode() {
+        let decode = decode_error();
         assert!(!is_unprovisioned(&decode));
         let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             ok_or_unprovisioned("t", Err::<(), _>(decode))
@@ -639,6 +693,30 @@ mod tests {
             caught.is_err(),
             "Decode must panic through the tolerance helper"
         );
+    }
+
+    #[tokio::test]
+    async fn delete_retries_transients_then_succeeds() {
+        let calls = AtomicU32::new(0);
+        let result = delete_with_retries("t", Duration::ZERO, || {
+            let n = calls.fetch_add(1, Ordering::SeqCst) + 1;
+            async move { if n < 3 { Err(decode_error()) } else { Ok(()) } }
+        })
+        .await;
+        assert!(result.is_ok());
+        assert_eq!(calls.load(Ordering::SeqCst), 3);
+    }
+
+    #[tokio::test]
+    async fn delete_retries_exhaust_and_surface_the_error() {
+        let calls = AtomicU32::new(0);
+        let result = delete_with_retries("t", Duration::ZERO, || {
+            calls.fetch_add(1, Ordering::SeqCst);
+            async { Err(decode_error()) }
+        })
+        .await;
+        assert!(matches!(result, Err(telnyx::Error::Decode { .. })));
+        assert_eq!(calls.load(Ordering::SeqCst), DELETE_ATTEMPTS);
     }
 
     #[test]

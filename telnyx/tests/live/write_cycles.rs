@@ -428,9 +428,18 @@ async fn telephony_credential_cycle() {
                         return vec![("credential exposed an id", false)];
                     };
                     janitor.created("telephony_credential", &cred_name, &cred_id);
-                    let deleted = c.telephony_credentials().delete(&cred_id).await;
-                    if deleted.is_ok() {
-                        janitor.deleted("telephony_credential", &cred_name);
+                    let deleted = harness::delete_with_retries(
+                        "telephony_credential",
+                        harness::DELETE_RETRY_SPACING,
+                        || (kinds::TELEPHONY_CREDENTIAL.delete)(&c, &cred_id),
+                    )
+                    .await;
+                    match &deleted {
+                        Ok(()) => janitor.deleted("telephony_credential", &cred_name),
+                        Err(e) => eprintln!(
+                            "credential delete failed after retries: {e:?} \
+                             (entry stays ledgered for replay)"
+                        ),
                     }
                     vec![
                         ("credential created", true),

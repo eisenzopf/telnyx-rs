@@ -258,7 +258,7 @@ async fn decode_error_snippet_masks_private_keys() {
         .await;
 
     // A struct that won't match the object → Decode error carrying the snippet.
-    #[derive(serde::Deserialize)]
+    #[derive(serde::Deserialize, Debug)]
     struct Wrong {
         #[allow(dead_code)]
         region: Vec<i32>,

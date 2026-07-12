@@ -56,5 +56,9 @@ semver policy).
 - `telnyx-axum` companion crate: a verified-webhook axum extractor.
 - Escape hatch (`Client::request/get/post/patch/put/delete`) reaching every
   Telnyx endpoint with the same middleware.
+- Secret masking in error output: decode-failure body snippets and raw error
+  bodies redact values whose keys look sensitive (`password`, `token`,
+  `api_key`, `private_key`, `certificate`, `credential`, …) — proven against
+  production responses that embed live SIP passwords and Firebase keys.
 - `xtask` scaffolder: spec pinning (`fetch-spec`/`bump-spec`), tag inventory,
   draft-code generation, fixture extraction, and drift diffing.

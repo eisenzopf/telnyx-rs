@@ -25,7 +25,7 @@ async fn verify_sms_to_own_verified_number() {
     // The verify profile itself is S1 (free); the trigger is the S2 part.
     let name = smoke_name("verify_profile");
     ctx.janitor.intend("verify_profile", &name);
-    let profile = ctx
+    let created = ctx
         .client
         .verify_profiles()
         .create(VerifyProfileParams {
@@ -35,8 +35,20 @@ async fn verify_sms_to_own_verified_number() {
             })),
             ..VerifyProfileParams::new(&name)
         })
-        .await
-        .expect("create ephemeral verify profile");
+        .await;
+    let profile = match created {
+        Ok(p) => p,
+        Err(e) if harness::is_unprovisioned(&e) => {
+            eprintln!("verify profiles: not available on this account ({e}) — skipping");
+            ctx.janitor.deleted("verify_profile", &name); // nothing was created
+            meter().report();
+            return;
+        }
+        Err(e) => panic!(
+            "create ephemeral verify profile: {e:?} \
+             (intent ledgered; the janitor will sweep `{name}` by name)"
+        ),
+    };
     let profile_id = profile.id.clone().expect("profile id");
     ctx.janitor.created("verify_profile", &name, &profile_id);
 
@@ -50,12 +62,24 @@ async fn verify_sms_to_own_verified_number() {
         .await;
 
     // Delete the profile BEFORE asserting on the trigger.
-    let deleted = ctx.client.verify_profiles().delete(&profile_id).await;
+    let deleted =
+        harness::delete_with_retries("verify_profile", harness::DELETE_RETRY_SPACING, || {
+            (kinds::VERIFY_PROFILE.delete)(&ctx.client, &profile_id)
+        })
+        .await;
     if deleted.is_ok() {
         ctx.janitor.deleted("verify_profile", &name);
     }
 
-    let verification = triggered.expect("trigger verification SMS to own number");
+    // Account-tier gates on the trigger skip; the 5¢ reservation
+    // deliberately stays counted — the meter over-estimates, never under.
+    let Some(verification) =
+        harness::ok_or_unprovisioned("trigger verification SMS to own number", triggered)
+    else {
+        deleted.expect("delete ephemeral verify profile");
+        meter().report();
+        return;
+    };
     assert!(verification.id.is_some(), "verification has an id");
     eprintln!(
         "verification {} → {} is {:?}",
@@ -77,12 +101,19 @@ async fn billed_lookup_of_own_number_parses() {
     if !meter().try_charge("lookup.carrier") {
         return;
     }
-    let info = ctx
+    let looked_up = ctx
         .client
         .number_lookup()
         .lookup(&ctx.own_number, [LookupType::Carrier])
-        .await
-        .expect("billed carrier lookup of own number");
+        .await;
+    // Telnyx tier-gates billed lookup data sets (403 code 10038, observed on
+    // a trial account that had allowed the identical call a day earlier).
+    // The 2¢ reservation deliberately stays counted.
+    let Some(info) = harness::ok_or_unprovisioned("billed carrier lookup of own number", looked_up)
+    else {
+        meter().report();
+        return;
+    };
     eprintln!(
         "lookup of {}: carrier {:?}",
         ctx.own_number,
@@ -108,15 +139,19 @@ async fn ai_completion_minimal() {
         .first()
         .and_then(|m| m.id.clone())
         .expect("at least one model in the catalog");
-    let completion = ctx
+    let completed = ctx
         .client
         .ai()
         .chat_completion(ChatCompletionParams {
             max_tokens: Some(16), // the cap the COSTS estimate assumes
             ..ChatCompletionParams::new(model, [ChatMessage::user("Reply with one word.")])
         })
-        .await
-        .expect("capped chat completion");
+        .await;
+    // Same tier-gate tolerance as the other billables; reservation stays.
+    let Some(completion) = harness::ok_or_unprovisioned("capped chat completion", completed) else {
+        meter().report();
+        return;
+    };
     eprintln!("completion: {:?}", completion.first_content());
     meter().report();
 }
