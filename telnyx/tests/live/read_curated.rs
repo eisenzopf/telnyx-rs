@@ -292,12 +292,12 @@ async fn porting_orders_list_parses() {
         return;
     };
     let client = &ctx.client;
-    let page = client
-        .porting_orders()
-        .list(Default::default())
-        .await
-        .expect("list porting orders");
-    eprintln!("{} porting order(s) on page 1", page.data.len());
+    if let Some(page) = crate::harness::ok_or_unprovisioned(
+        "list porting orders",
+        client.porting_orders().list(Default::default()).await,
+    ) {
+        eprintln!("{} porting order(s) on page 1", page.data.len());
+    }
 }
 
 #[tokio::test]
@@ -307,12 +307,12 @@ async fn portouts_list_parses() {
         return;
     };
     let client = &ctx.client;
-    let page = client
-        .portouts()
-        .list(Default::default())
-        .await
-        .expect("list portouts");
-    eprintln!("{} portout(s) on page 1", page.data.len());
+    if let Some(page) = crate::harness::ok_or_unprovisioned(
+        "list portouts",
+        client.portouts().list(Default::default()).await,
+    ) {
+        eprintln!("{} portout(s) on page 1", page.data.len());
+    }
 }
 
 #[tokio::test]

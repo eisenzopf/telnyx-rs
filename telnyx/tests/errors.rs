@@ -237,3 +237,48 @@ async fn decode_error_snippet_masks_secrets() {
         "non-secrets stay: {body_snippet}"
     );
 }
+
+/// Regression: a push-credential response leaked a Firebase `private_key`
+/// into a Decode snippet against production. The masker now covers
+/// private_key / certificate / credential keys too.
+#[tokio::test]
+async fn decode_error_snippet_masks_private_keys() {
+    let (server, client) = common::start().await;
+    Mock::given(method("GET"))
+        .and(path("/x"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBg\n-----END PRIVATE KEY-----",
+            "certificate": "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----",
+            "credential": "svc-account-blob",
+            "region": "us-central-1",
+            "not_a_secret": 5
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    // A struct that won't match the object → Decode error carrying the snippet.
+    #[derive(serde::Deserialize)]
+    struct Wrong {
+        #[allow(dead_code)]
+        region: Vec<i32>,
+    }
+    let err = client.get::<Wrong>("/x").await.unwrap_err();
+    let telnyx::Error::Decode { body_snippet, .. } = &err else {
+        panic!("expected Decode error, got {err:?}");
+    };
+    assert!(
+        !body_snippet.contains("BEGIN PRIVATE KEY"),
+        "{body_snippet}"
+    );
+    assert!(
+        !body_snippet.contains("BEGIN CERTIFICATE"),
+        "{body_snippet}"
+    );
+    assert!(!body_snippet.contains("svc-account-blob"), "{body_snippet}");
+    assert!(body_snippet.contains("«redacted»"), "{body_snippet}");
+    assert!(
+        body_snippet.contains("us-central-1"),
+        "non-secrets stay: {body_snippet}"
+    );
+}

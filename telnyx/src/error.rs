@@ -325,7 +325,16 @@ pub(crate) fn snippet_around(bytes: &[u8], column: usize, max: usize) -> String 
 
 /// JSON keys whose string values are masked in error snippets
 /// (case-insensitive substring match).
-const SENSITIVE_KEY_PARTS: &[&str] = &["password", "secret", "token", "api_key", "authorization"];
+const SENSITIVE_KEY_PARTS: &[&str] = &[
+    "password",
+    "secret",
+    "token",
+    "api_key",
+    "authorization",
+    "private_key",
+    "certificate",
+    "credential",
+];
 
 fn is_sensitive_key(key: &str) -> bool {
     let lower = key.to_ascii_lowercase();

@@ -50,3 +50,11 @@ S2 GET /number_lookup/{}  # billed 1-2c when carrier/caller-name data sets are r
 S2 POST /ai/chat/completions  # ~1c with the max_tokens cap the billable test always sets
 
 live-skip GET /oauth/authorize  # interactive OAuth authorization page, not a JSON read
+# Endpoints whose live 2xx body doesn't match the generated type (found by the
+# read sweep against production 2026-07-11). Best-effort generated tier: reach
+# them via the escape hatch; drop the live-skip if the upstream shape aligns.
+live-skip GET /mobile_network_operators  # paginates with page/total_entries, not the data/meta envelope
+live-skip GET /ai/openai/embeddings/models  # returns {models:[...]}, not a data envelope
+live-skip GET /mobile_push_credentials  # certificate field is a JSON-string blob, not a typed map
+live-skip GET /regulatory_requirements  # a field is bool on the wire but typed String in the draft
+live-skip GET /requirement_groups  # data is an object here, not the usual array

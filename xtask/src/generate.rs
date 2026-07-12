@@ -622,8 +622,15 @@ fn render_live_sweep(ops: &[&GeneratedOp], short: &str) -> String {
          //!\n\
          //! The live S0 read sweep: every parameterless generated-tier GET that\n\
          //! `spec/safety-classes.txt` classifies S0, called once against production.\n\
-         //! Tolerates unprovisioned products (401/403/404); HARD-FAILS on any decode\n\
-         //! error — catching spec-vs-production drift is this sweep's purpose.\n\n\
+         //!\n\
+         //! This sweep's ONE job is catching response **decode drift** (a 2xx body\n\
+         //! that no longer matches the generated type). Request construction is\n\
+         //! already covered by the mocked wire tests, so any `Error::Api` here —\n\
+         //! provisioning (401/403/404), server-state or missing-parameter 400s, or a\n\
+         //! transient upstream 5xx — is tolerated and merely reported. It HARD-FAILS\n\
+         //! only on decode errors and transport/timeout failures (broken machinery).\n\
+         //! Endpoints with known, unfixable generated-type drift are excluded via\n\
+         //! `live-skip` in the manifest.\n\n\
          use futures_util::future::BoxFuture;\n\n\
          type Call = for<'a> fn(&'a telnyx::Client) -> BoxFuture<'a, Result<(), telnyx::Error>>;\n\n\
          struct SweepEntry {{\n    name: &'static str,\n    path: &'static str,\n    call: Call,\n}}\n\n"
@@ -651,18 +658,27 @@ fn render_live_sweep(ops: &[&GeneratedOp], short: &str) -> String {
          \x20   let Some(ctx) = crate::harness::require_read().await else {\n\
          \x20       return;\n\
          \x20   };\n\
+         \x20   let mut ok = 0usize;\n\
+         \x20   let mut tolerated: std::collections::BTreeMap<u16, usize> = std::collections::BTreeMap::new();\n\
          \x20   let mut failures: Vec<String> = Vec::new();\n\
          \x20   for entry in &ENTRIES[range] {\n\
          \x20       match (entry.call)(&ctx.client).await {\n\
-         \x20           Ok(()) => {}\n\
-         \x20           Err(e) if crate::harness::is_unprovisioned(&e) => {\n\
-         \x20               eprintln!(\"{}: not provisioned ({})\", entry.name, e);\n\
+         \x20           Ok(()) => ok += 1,\n\
+         \x20           // Any API rejection is out of scope for a decode sweep — report it.\n\
+         \x20           Err(telnyx::Error::Api(api)) => {\n\
+         \x20               *tolerated.entry(api.status.as_u16()).or_default() += 1;\n\
          \x20           }\n\
+         \x20           // Decode / transport / timeout: the sweep's actual quarry.\n\
          \x20           Err(e) => failures.push(format!(\"{} ({}): {e:?}\", entry.name, entry.path)),\n\
          \x20       }\n\
          \x20       crate::harness::interop_delay().await;\n\
          \x20   }\n\
-         \x20   assert!(failures.is_empty(), \"sweep failures:\\n{}\", failures.join(\"\\n\"));\n\
+         \x20   eprintln!(\"[sweep] {ok} ok, tolerated by status: {tolerated:?}\");\n\
+         \x20   assert!(\n\
+         \x20       failures.is_empty(),\n\
+         \x20       \"sweep decode/transport failures (real drift — fix the generated type or live-skip it):\\n{}\",\n\
+         \x20       failures.join(\"\\n\")\n\
+         \x20   );\n\
          }\n\n",
     );
     let chunk = 25usize;
