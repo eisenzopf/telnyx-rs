@@ -165,7 +165,11 @@ fn walk_shipped(dir: &Path, out: &mut BTreeMap<String, BTreeSet<(String, String)
             .unwrap_or_default()
             .to_string();
         if path.is_dir() {
-            walk_shipped(&path, out)?;
+            // The generated tier IS scaffolder output — comparing it to
+            // itself would be meaningless.
+            if name != "generated" {
+                walk_shipped(&path, out)?;
+            }
         } else if name.ends_with(".rs") && !SKIP.contains(&name.as_str()) {
             let rel = path
                 .strip_prefix(repo_root())

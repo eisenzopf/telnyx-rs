@@ -86,7 +86,7 @@ async fn tendlc_campaign_list_uses_records_envelope() {
 async fn phone_number_campaign_assignment() {
     let (server, client) = common::start().await;
     Mock::given(method("POST"))
-        .and(path("/phone_number_campaigns"))
+        .and(path("/10dlc/phone_number_campaigns"))
         .and(body_json(
             json!({"phoneNumber": "+13125550101", "campaignId": "c_1"}),
         ))

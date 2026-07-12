@@ -48,6 +48,9 @@ wireless = []
 ai = []
 # Synchronous facade (spins up a small tokio runtime internally).
 blocking = ["tokio/rt", "tokio/net", "tokio/time"]
+# Machine-generated coverage for every operation outside the curated modules
+# (adds ~970 typed operations; increases compile time).
+generated = []
 # Ed25519 webhook signature verification + typed events.
 webhooks = ["dep:ed25519-dalek"]
 # Instrument the transport with `tracing` spans/events.

@@ -11,6 +11,10 @@ semver policy).
 
 ### Added
 
+- **Full API parity** (`generated` feature): machine-generated, documented,
+  wire-tested coverage for the ~976 operations outside the curated modules —
+  all 1,148 spec operations reachable as typed calls. Regenerated from the
+  pinned spec via `cargo xtask generate`.
 - Core client: bearer auth, lazy `ApiRequest` with `IntoFuture`, per-request
   `timeout`/`max_retries`/`send_raw` overrides, automatic retries with jittered
   exponential backoff honoring `x-ratelimit-reset`, typed `{"errors": […]}`

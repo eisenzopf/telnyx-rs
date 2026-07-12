@@ -121,14 +121,17 @@ Full axum server: [`examples/webhook_server.rs`](telnyx/examples/webhook_server.
 | AI | `telnyx::ai` | OpenAI-compatible chat completions, model catalog |
 | Webhooks | `telnyx::webhooks` | Ed25519 verification, 45+ typed event payloads, lossless fallback |
 
+| **Everything else** | `telnyx::generated` (feature `generated`) | **Full API parity**: machine-generated, documented, wire-tested coverage for all ~976 remaining operations (email, video rooms, networking, AI platform, reporting, …) — 1,148/1,148 spec operations total |
+
 Receiving webhooks with axum? The
 [`telnyx-axum`](telnyx-axum/README.md) companion crate provides a
 one-line verified-event extractor. Prefer sync code? Enable the `blocking`
 feature for `telnyx::blocking::BlockingClient`.
 
-Everything not listed (email, video rooms, networking, managed accounts, …)
-is reachable **today** through the escape hatch with the same auth, retries,
-and error parsing:
+The generated tier trades polish for breadth (all-optional fields, raw-string
+timestamps, `serde_json::Value` unions) and regenerates from the pinned spec
+via `cargo xtask generate`. Prefer raw HTTP? The escape hatch shares the same
+auth, retries, and error parsing:
 
 ```rust,no_run
 # async fn demo(client: telnyx::Client) -> Result<(), telnyx::Error> {
@@ -167,6 +170,7 @@ $ cargo run --example outbound_ivr -- <to> <from> <connection_id> <public-webhoo
 | `native-tls` | | Platform TLS (OpenSSL / Secure Transport / SChannel) |
 | `tracing` | | `tracing` debug events for every request/retry |
 | `blocking` | | Synchronous `BlockingClient` facade |
+| `generated` | | Machine-generated coverage for every remaining API operation (full parity; adds compile time) |
 
 Enable exactly one TLS backend. Lean build example:
 

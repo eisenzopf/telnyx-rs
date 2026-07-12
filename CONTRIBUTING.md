@@ -41,6 +41,7 @@ $ RUSTDOCFLAGS="-D warnings" cargo doc -p telnyx --all-features --no-deps
 | `cargo xtask fixtures <TAG>` | Extract spec examples into `telnyx/tests/fixtures/` |
 | `cargo xtask drift <TAG>` | Diff scaffold output between the pin and a newer commit |
 | `cargo xtask conformance [--strict]` | Flag type-shape mismatches between drafts and shipped code (runs in CI; reviewed exceptions live in `spec/conformance-allow.txt` with justifications) |
+| `cargo xtask generate` | Regenerate the **generated tier** (`telnyx/src/generated/` + `telnyx/tests/generated_api.rs`): compiling, documented, wire-tested modules for every operation the curated modules don't cover. Committed output; never edit by hand. Curated ops are excluded by the `METHOD /path` lines in their rustdoc — keep those accurate |
 
 The upstream spec syncs multiple times per day — always work from the pinned
 SHA, and bump it deliberately (in its own commit, with `drift` reviewed).

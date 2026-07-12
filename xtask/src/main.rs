@@ -8,6 +8,7 @@ mod conformance;
 mod drift;
 mod fetch;
 mod fixtures;
+mod generate;
 mod naming;
 mod render;
 mod spec;
@@ -105,6 +106,7 @@ fn run() -> Result {
             let strict = args.contains("--strict");
             conformance::conformance(strict)
         }
+        "generate" => generate::generate(),
         other => {
             eprint!("{HELP}");
             Err(format!("unknown command `{other}`").into())

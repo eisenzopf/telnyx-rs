@@ -12,6 +12,10 @@ pub enum Mode {
     Model,
     /// Request params: `Serialize`, `Default`, `skip_serializing_if`, all fields `Option`.
     Params,
+    /// Generated tier: one struct usable in both directions —
+    /// `Serialize + Deserialize + Default`, constructible (no
+    /// `non_exhaustive`), timestamps as `String`.
+    Dual,
 }
 
 struct Rendered {
@@ -24,6 +28,7 @@ pub struct Emitter<'a> {
     emitted: BTreeMap<String, Rendered>,
     queue: VecDeque<(String, Value, Mode)>,
     pub notes: Vec<String>,
+    name_fixup: Option<fn(&str) -> String>,
 }
 
 impl<'a> Emitter<'a> {
@@ -33,6 +38,7 @@ impl<'a> Emitter<'a> {
             emitted: BTreeMap::new(),
             queue: VecDeque::new(),
             notes: Vec::new(),
+            name_fixup: None,
         }
     }
 
@@ -44,6 +50,25 @@ impl<'a> Emitter<'a> {
     /// Resolve the Rust type for a response schema, enqueueing emission.
     pub fn response_type(&mut self, name_hint: &str, schema: &Value) -> String {
         self.rust_type(schema, name_hint, Mode::Model)
+    }
+
+    /// Concatenate every emitted item regardless of mode (generated tier).
+    pub fn into_output(self) -> String {
+        self.emitted.into_values().map(|r| r.code).collect()
+    }
+
+    /// Rename map applied to generated type names (reserved-name fixups),
+    /// checked before emission. Set by the generator.
+    pub fn set_name_fixup(&mut self, fixup: fn(&str) -> String) {
+        self.name_fixup = Some(fixup);
+    }
+
+    fn fixed_pascal(&self, raw: &str) -> String {
+        let name = naming::pascal(raw);
+        match self.name_fixup {
+            Some(f) => f(&name),
+            None => name,
+        }
     }
 
     /// Emit a params struct for a set of query parameters (`name` → parameter object).
@@ -64,8 +89,9 @@ impl<'a> Emitter<'a> {
             let schema = param.get("schema").cloned().unwrap_or(Value::Null);
             let hint = format!("{name}{}", naming::pascal(wire));
             let ty = self.rust_type(&schema, &hint, Mode::Params);
-            if let Some(d) = doc_line(param.get("description")) {
-                body.push_str(&format!("    /// {d}\n"));
+            match doc_line(param.get("description")) {
+                Some(d) => body.push_str(&format!("    /// {d}\n")),
+                None => body.push_str(&format!("    /// `{wire}` (undocumented by the spec).\n")),
             }
             // Record per-endpoint page-size defaults/maxima — they vary across the API.
             if wire == "page[size]" {
@@ -88,7 +114,7 @@ impl<'a> Emitter<'a> {
             body.push_str(&format!("    pub {ident}: Option<{ty}>,\n"));
         }
         let code = format!(
-            "#[derive(Debug, Clone, Default, serde::Serialize)]\npub struct {name} {{\n{body}}}\n\n"
+            "/// Query parameters for the corresponding operation.\n#[derive(Debug, Clone, Default, serde::Serialize)]\npub struct {name} {{\n{body}}}\n\n"
         );
         self.emitted.insert(
             name.to_string(),
@@ -117,7 +143,7 @@ impl<'a> Emitter<'a> {
         let mut params = String::new();
         for r in self.emitted.values() {
             match r.mode {
-                Mode::Model => models.push_str(&r.code),
+                Mode::Model | Mode::Dual => models.push_str(&r.code),
                 Mode::Params => params.push_str(&r.code),
             }
         }
@@ -127,7 +153,7 @@ impl<'a> Emitter<'a> {
     pub fn rust_type(&mut self, schema: &Value, hint: &str, mode: Mode) -> String {
         // Named reference → PascalCase name, emitted separately.
         if let Some(rn) = spec::ref_name(schema) {
-            let name = naming::pascal(rn);
+            let name = self.fixed_pascal(rn);
             let resolved = spec::resolve(self.spec, schema).clone();
             self.enqueue(name.clone(), resolved, mode);
             return name;
@@ -142,7 +168,7 @@ impl<'a> Emitter<'a> {
         };
 
         if schema.get("enum").is_some() && matches!(type_str, Some("string") | None) {
-            let name = naming::pascal(hint);
+            let name = self.fixed_pascal(hint);
             self.enqueue(name.clone(), schema.clone(), mode);
             return name;
         }
@@ -150,6 +176,9 @@ impl<'a> Emitter<'a> {
         if let Some(t) = type_str {
             return match t {
                 "string" => match schema.get("format").and_then(Value::as_str) {
+                    // Generated tier keeps timestamps as raw wire strings —
+                    // Telnyx mixes RFC 3339 and naive datetimes across surfaces.
+                    Some("date-time") if mode == Mode::Dual => "String".to_string(),
                     Some("date-time") => {
                         self.notes.push(format!(
                             "`{hint}`: mapped `date-time` to chrono — confirm the wire format is really RFC3339 before shipping"
@@ -168,7 +197,7 @@ impl<'a> Emitter<'a> {
                 }
                 "object" => {
                     if schema.get("properties").is_some() || schema.get("allOf").is_some() {
-                        let name = naming::pascal(hint);
+                        let name = self.fixed_pascal(hint);
                         self.enqueue(name.clone(), schema.clone(), mode);
                         name
                     } else {
@@ -181,7 +210,7 @@ impl<'a> Emitter<'a> {
 
         // No `type`: allOf composition, unions, or free-form.
         if schema.get("properties").is_some() || schema.get("allOf").is_some() {
-            let name = naming::pascal(hint);
+            let name = self.fixed_pascal(hint);
             self.enqueue(name.clone(), schema.clone(), mode);
             return name;
         }
@@ -239,23 +268,34 @@ impl<'a> Emitter<'a> {
             self.notes.push(format!(
                 "`{name}`: enum with non-string values — left as an alias to serde_json::Value"
             ));
-            return format!("pub type {name} = serde_json::Value;\n\n");
+            return format!(
+                "/// Enum with non-string values in the spec; kept as raw JSON.\npub type {name} = serde_json::Value;\n\n"
+            );
         }
         let mut seen = BTreeMap::new();
         let mut body = String::new();
         for wire in values {
-            let variant = naming::pascal(wire);
+            let mut variant = naming::pascal(wire);
+            // `Self` is an unusable identifier; `Unknown` collides with the
+            // open_enum catch-all variant.
+            match variant.as_str() {
+                "Self" => variant = "SelfValue".to_string(),
+                "Unknown" => variant = "UnknownValue".to_string(),
+                _ => {}
+            }
             if seen.insert(variant.clone(), wire).is_some() {
                 self.notes.push(format!(
                     "`{name}`: enum values collide on variant `{variant}` — resolve by hand"
                 ));
                 continue;
             }
-            body.push_str(&format!("        {variant} => \"{wire}\",\n"));
+            body.push_str(&format!(
+                "        /// `{wire}`.\n        {variant} => \"{wire}\",\n"
+            ));
         }
         let doc = doc_line(schema.get("description"))
             .map(|d| format!("    /// {d}\n"))
-            .unwrap_or_default();
+            .unwrap_or_else(|| format!("    /// Values of `{name}` (open enum).\n"));
         format!("crate::open_enum! {{\n{doc}    pub enum {name} {{\n{body}    }}\n}}\n\n")
     }
 
@@ -266,30 +306,40 @@ impl<'a> Emitter<'a> {
             self.notes.push(format!(
                 "`{name}`: schema had no resolvable properties — left as an alias to serde_json::Value"
             ));
-            return format!("pub type {name} = serde_json::Value;\n\n");
+            return format!(
+                "/// Free-form schema in the spec; kept as raw JSON.\npub type {name} = serde_json::Value;\n\n"
+            );
         }
         let doc = doc_line(schema.get("description"))
             .map(|d| format!("/// {d}\n"))
-            .unwrap_or_default();
+            .unwrap_or_else(|| format!("/// Generated from the OpenAPI schema for `{name}`.\n"));
         let derive = match mode {
             Mode::Model => {
                 "#[derive(Debug, Clone, serde::Deserialize)]\n#[non_exhaustive]".to_string()
             }
             Mode::Params => "#[derive(Debug, Clone, Default, serde::Serialize)]".to_string(),
+            Mode::Dual => {
+                "#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]".to_string()
+            }
         };
         let mut body = String::new();
         for (wire, prop) in &props {
             let (ident, needs_rename) = naming::field(wire);
             let hint = format!("{name}{}", naming::pascal(wire));
-            let ty = self.rust_type(prop, &hint, mode);
-            if let Some(d) = doc_line(prop.get("description")) {
-                body.push_str(&format!("    /// {d}\n"));
+            let mut ty = self.rust_type(prop, &hint, mode);
+            if mode == Mode::Dual && ty == *name {
+                // Self-referential schema — box to keep the type finite.
+                ty = format!("Box<{ty}>");
+            }
+            match doc_line(prop.get("description")) {
+                Some(d) => body.push_str(&format!("    /// {d}\n")),
+                None => body.push_str("    /// Undocumented by the spec.\n"),
             }
             let mut attrs = Vec::new();
             if needs_rename {
                 attrs.push(format!("rename = \"{wire}\""));
             }
-            if mode == Mode::Params {
+            if matches!(mode, Mode::Params | Mode::Dual) {
                 attrs.push("skip_serializing_if = \"Option::is_none\"".to_string());
             }
             if !attrs.is_empty() {
@@ -328,15 +378,67 @@ fn union_branches(schema: &Value) -> Option<&Vec<Value>> {
         .and_then(Value::as_array)
 }
 
-/// Single-line, length-capped doc text from a spec `description`.
+/// Rewrite markdown links `[text](url)` as `text (`url`)` — escaping the
+/// brackets would break the link and leave a bare URL, which rustdoc's
+/// `bare_urls` lint rejects.
+fn strip_markdown_links(s: &str) -> String {
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(open) = rest.find('[') {
+        if let Some(mid_rel) = rest[open..].find("](") {
+            let mid = open + mid_rel;
+            if let Some(close_rel) = rest[mid + 2..].find(')') {
+                let text = &rest[open + 1..mid];
+                let url = &rest[mid + 2..mid + 2 + close_rel];
+                out.push_str(&rest[..open]);
+                out.push_str(text);
+                out.push_str(" (`");
+                out.push_str(&url.replace('`', ""));
+                out.push_str("`)");
+                rest = &rest[mid + 2 + close_rel + 1..];
+                continue;
+            }
+        }
+        out.push_str(&rest[..=open]);
+        rest = &rest[open + 1..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Single-line, length-capped doc text from a spec `description`, sanitized
+/// so it can't trip rustdoc's warn-by-default lints (`bare_urls`,
+/// `invalid_html_tags`, `broken_intra_doc_links`) in generated code: URLs
+/// become code spans; `<`, `>`, `[`, `]` are escaped elsewhere.
 pub fn doc_line(desc: Option<&Value>) -> Option<String> {
     let s = desc?.as_str()?.trim();
     if s.is_empty() {
         return None;
     }
-    let one_line = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let s = strip_markdown_links(s);
+    let one_line = s
+        .split_whitespace()
+        .map(|w| {
+            if w.contains('`') {
+                // Already a code span (e.g. a link URL from the pre-pass).
+                w.to_string()
+            } else if w.contains("://") {
+                format!("`{}`", w.replace('`', ""))
+            } else {
+                w.replace('<', "\\<")
+                    .replace('>', "\\>")
+                    .replace('[', "\\[")
+                    .replace(']', "\\]")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
     let mut out: String = one_line.chars().take(300).collect();
     if one_line.chars().count() > 300 {
+        // Never end inside a code span — unbalanced backticks break rustdoc.
+        if out.matches('`').count() % 2 == 1 {
+            out.push('`');
+        }
         out.push('…');
     }
     Some(out)

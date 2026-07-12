@@ -106,6 +106,7 @@
 //! | `native-tls` | | TLS via the platform stack (OpenSSL/Secure Transport/SChannel) |
 //! | `tracing` | | `tracing` debug events on every request/retry |
 //! | `blocking` | | The synchronous [`blocking::BlockingClient`] facade |
+//! | `generated` | | [`generated`]: machine-generated coverage for **every remaining API operation** (~976 more; adds compile time) |
 //!
 //! Enable exactly one TLS feature. With `default-features = false`, pick your
 //! products and a TLS backend, e.g.
@@ -179,6 +180,10 @@ pub mod ai;
 #[cfg(feature = "blocking")]
 #[cfg_attr(docsrs, doc(cfg(feature = "blocking")))]
 pub mod blocking;
+
+#[cfg(feature = "generated")]
+#[cfg_attr(docsrs, doc(cfg(feature = "generated")))]
+pub mod generated;
 
 #[cfg(feature = "webhooks")]
 #[cfg_attr(docsrs, doc(cfg(feature = "webhooks")))]

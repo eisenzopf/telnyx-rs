@@ -395,6 +395,14 @@ impl Client {
         crate::ai::Ai { client: self }
     }
 
+    /// The generated tier: machine-generated coverage for every operation
+    /// outside the curated modules (see [`crate::generated`]).
+    #[cfg(feature = "generated")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "generated")))]
+    pub fn generated(&self) -> crate::generated::Generated<'_> {
+        crate::generated::Generated { client: self }
+    }
+
     // ---- Escape hatch -----------------------------------------------------
     //
     // Typed coverage grows release by release; these let you call any of the

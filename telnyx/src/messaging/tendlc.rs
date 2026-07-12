@@ -431,7 +431,7 @@ pub struct TendlcCampaigns<'a> {
 impl<'a> TendlcCampaigns<'a> {
     /// List a brand's campaigns (paginate with `.query_pair("page", "2")`).
     ///
-    /// `GET /10dlc/campaign?brandId=…`
+    /// `GET /10dlc/campaign` (requires the `brandId` query parameter)
     pub fn list(&self, brand_id: &str) -> ApiRequest<'a, TendlcPage<TendlcCampaign>> {
         self.client
             .op(http::Method::GET, "/10dlc/campaign", Extract::Body)
@@ -471,7 +471,7 @@ impl<'a> TendlcCampaigns<'a> {
 }
 
 /// Body for assigning a number to a campaign
-/// (`POST /phone_number_campaigns`).
+/// (`POST /10dlc/phone_number_campaigns`).
 #[derive(Debug, Clone, Default, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PhoneNumberCampaignParams {
@@ -503,39 +503,43 @@ pub struct PhoneNumberCampaigns<'a> {
 impl<'a> PhoneNumberCampaigns<'a> {
     /// List assignments (filter with `.query_pair("filter[telnyx_campaign_id]", …)`).
     ///
-    /// `GET /phone_number_campaigns`
+    /// `GET /10dlc/phone_number_campaigns`
     pub fn list(&self) -> ApiRequest<'a, ListResponse<PhoneNumberCampaign>> {
         self.client
-            .op_body(http::Method::GET, "/phone_number_campaigns")
+            .op_body(http::Method::GET, "/10dlc/phone_number_campaigns")
     }
 
     /// Assign a number to a campaign.
     ///
-    /// `POST /phone_number_campaigns`
+    /// `POST /10dlc/phone_number_campaigns`
     pub fn create(&self, params: PhoneNumberCampaignParams) -> ApiRequest<'a, PhoneNumberCampaign> {
         self.client
-            .op(http::Method::POST, "/phone_number_campaigns", Extract::Body)
+            .op(
+                http::Method::POST,
+                "/10dlc/phone_number_campaigns",
+                Extract::Body,
+            )
             .json(&params)
     }
 
     /// Retrieve a number's assignment.
     ///
-    /// `GET /phone_number_campaigns/{phoneNumber}`
+    /// `GET /10dlc/phone_number_campaigns/{phoneNumber}`
     pub fn get(&self, phone_number: &str) -> ApiRequest<'a, PhoneNumberCampaign> {
         self.client.op(
             http::Method::GET,
-            format!("/phone_number_campaigns/{}", pct(phone_number)),
+            format!("/10dlc/phone_number_campaigns/{}", pct(phone_number)),
             Extract::Body,
         )
     }
 
     /// Remove a number's assignment; returns the removed record.
     ///
-    /// `DELETE /phone_number_campaigns/{phoneNumber}`
+    /// `DELETE /10dlc/phone_number_campaigns/{phoneNumber}`
     pub fn delete(&self, phone_number: &str) -> ApiRequest<'a, PhoneNumberCampaign> {
         self.client.op(
             http::Method::DELETE,
-            format!("/phone_number_campaigns/{}", pct(phone_number)),
+            format!("/10dlc/phone_number_campaigns/{}", pct(phone_number)),
             Extract::Body,
         )
     }
