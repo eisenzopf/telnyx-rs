@@ -136,8 +136,10 @@ pub struct ChatCompletion {
     pub id: Option<String>,
     /// The model that ran.
     pub model: Option<String>,
-    /// Unix timestamp of creation.
-    pub created: Option<i64>,
+    /// When the completion was created — the raw wire value, which Telnyx
+    /// emits as a unix integer or an ISO 8601 string depending on surface.
+    #[serde(default, deserialize_with = "crate::error::de_opt_string_or_int")]
+    pub created: Option<String>,
     /// The generated choices.
     pub choices: Option<Vec<ChatChoice>>,
     /// Token accounting.
@@ -180,16 +182,44 @@ pub struct ChatUsage {
     pub total_tokens: Option<i64>,
 }
 
-/// An available model.
+/// An available model. Fields beyond the OpenAI-compatible trio come from
+/// Telnyx's richer catalog (shapes confirmed against a production response).
 #[derive(Debug, Clone, serde::Deserialize)]
 #[non_exhaustive]
 pub struct AiModel {
     /// The model id to pass to [`chat_completion`](Ai::chat_completion).
     pub id: Option<String>,
-    /// Unix timestamp the model was added.
-    pub created: Option<i64>,
+    /// When the model was added — the raw wire value. Production currently
+    /// sends a *naive* ISO 8601 string (no timezone); older shapes used a
+    /// unix integer. Both parse.
+    #[serde(default, deserialize_with = "crate::error::de_opt_string_or_int")]
+    pub created: Option<String>,
     /// Who serves the model.
     pub owned_by: Option<String>,
+    /// The upstream organization (e.g. `google`, `meta-llama`).
+    pub organization: Option<String>,
+    /// The base model this was fine-tuned from, when any.
+    pub base_model: Option<String>,
+    /// The model's task (e.g. `text-generation`).
+    pub task: Option<String>,
+    /// Context window in tokens.
+    pub context_length: Option<i64>,
+    /// Cap on generated tokens, when the model enforces one.
+    pub max_completion_tokens: Option<i64>,
+    /// Supported languages (ISO codes).
+    pub languages: Option<Vec<String>>,
+    /// Parameter count.
+    pub parameters: Option<i64>,
+    /// Human-readable parameter count (e.g. `2.5B`).
+    pub parameters_str: Option<String>,
+    /// Telnyx's size tier (e.g. `small`).
+    pub tier: Option<String>,
+    /// The model's license (e.g. `gemma`, `llama3`).
+    pub license: Option<String>,
+    /// Whether Telnyx supports fine-tuning it.
+    pub is_fine_tunable: Option<bool>,
+    /// Whether Telnyx recommends it for voice assistants.
+    pub recommended_for_assistants: Option<bool>,
 }
 
 /// The model catalog (OpenAI-style list).

@@ -261,7 +261,7 @@ impl RateLimitInfo {
 }
 
 /// Accept both `"10011"` and `10011` for error codes (the spec is inconsistent).
-fn de_opt_string_or_int<'de, D>(d: D) -> Result<Option<String>, D::Error>
+pub(crate) fn de_opt_string_or_int<'de, D>(d: D) -> Result<Option<String>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {

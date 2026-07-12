@@ -4,7 +4,6 @@
 # docs, or the product's compatibility contract) and chose the shipped type
 # deliberately. Remove an entry to re-examine it.
 
-created  # OpenAI-compatible unix integer timestamp on /ai/*; live-verified via GET /ai/models; the spec's date-time claim doesn't match that surface
 data     # generic envelope field; shape intentionally varies per endpoint
 end_time # ISO 8601 in the voice docs' examples; chrono is deliberate
 enqueued_at # ISO 8601 in the queue docs' examples; chrono is deliberate

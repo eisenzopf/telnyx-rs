@@ -349,3 +349,48 @@ async fn ai_models_catalog() {
     assert_eq!(models.data.len(), 1);
     let _: Value = json!(null);
 }
+
+/// Regression: production `/ai/models` sends `created` as a *naive* ISO 8601
+/// string (caught by live smoke; older shapes used a unix integer — both must
+/// parse). Body mirrors a real catalog entry.
+#[tokio::test]
+async fn ai_models_parse_production_shape() {
+    let (server, client) = common::start().await;
+    Mock::given(method("GET"))
+        .and(path("/ai/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "object": "list",
+            "data": [{
+                "id": "google/gemma-2b-it",
+                "object": "model",
+                "created": "2026-07-12T03:57:41.261093",
+                "base_model": null,
+                "owned_by": "Telnyx",
+                "organization": "google",
+                "task": "text-generation",
+                "context_length": 8192,
+                "max_completion_tokens": null,
+                "languages": ["en"],
+                "parameters": 2506172416i64,
+                "parameters_str": "2.5B",
+                "tier": "small",
+                "license": "gemma",
+                "is_fine_tunable": false,
+                "recommended_for_assistants": false
+            }, {
+                "id": "legacy/int-created",
+                "created": 1789000000
+            }]
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let models = client.ai().models().await.unwrap();
+    let gemma = &models.data[0];
+    assert_eq!(gemma.created.as_deref(), Some("2026-07-12T03:57:41.261093"));
+    assert_eq!(gemma.context_length, Some(8192));
+    assert_eq!(gemma.parameters_str.as_deref(), Some("2.5B"));
+    assert_eq!(gemma.is_fine_tunable, Some(false));
+    assert_eq!(models.data[1].created.as_deref(), Some("1789000000"));
+}
