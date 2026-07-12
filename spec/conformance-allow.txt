@@ -1,0 +1,12 @@
+# Reviewed exceptions for `cargo xtask conformance`.
+# One `field # justification` per line. An entry means a human compared the
+# draft type against the shipped type AND external evidence (live smoke,
+# docs, or the product's compatibility contract) and chose the shipped type
+# deliberately. Remove an entry to re-examine it.
+
+created  # OpenAI-compatible unix integer timestamp on /ai/*; live-verified via GET /ai/models; the spec's date-time claim doesn't match that surface
+data     # generic envelope field; shape intentionally varies per endpoint
+end_time # ISO 8601 in the voice docs' examples; chrono is deliberate
+enqueued_at # ISO 8601 in the queue docs' examples; chrono is deliberate
+purchased_at # ISO 8601; live-verified via GET /phone_numbers
+stream_bidirectional_sampling_rate # integer enum (8000/16000/…); i64 is correct — the draft renders integer enums as a Value alias

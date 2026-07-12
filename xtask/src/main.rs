@@ -4,6 +4,7 @@
 //! *draft* Rust code from the pinned Telnyx OpenAPI spec into a gitignored scratch
 //! directory. Drafts are curated by hand into `telnyx/src/` — never committed as-is.
 
+mod conformance;
 mod drift;
 mod fetch;
 mod fixtures;
@@ -45,6 +46,11 @@ COMMANDS:
     drift <TAG> [--against <SHA|latest>]
         Scaffold the tag at the pinned SHA and at another commit, and print a
         unified diff — the maintenance radar for upstream spec churn.
+
+    conformance [--strict]
+        Re-scaffold every shipped tag and flag fields whose type shape is
+        irreconcilable between the draft and telnyx/src (catches curation
+        typos like bool-vs-enum). --strict exits non-zero on findings.
 ";
 
 fn main() -> ExitCode {
@@ -94,6 +100,10 @@ fn run() -> Result {
                 .free_from_str()
                 .map_err(|_| "drift needs a <TAG> argument")?;
             drift::drift(&tag, against.as_deref().unwrap_or("latest"))
+        }
+        "conformance" => {
+            let strict = args.contains("--strict");
+            conformance::conformance(strict)
         }
         other => {
             eprint!("{HELP}");

@@ -27,6 +27,24 @@ macro_rules! skip_without_key {
     };
 }
 
+/// Unwrap a live response, but tolerate 401/403/404 for products that may not
+/// be provisioned on the test account (wireless, 10DLC, …). Any *other*
+/// failure — above all `Error::Decode`, which means production disagrees with
+/// our models — still panics, because catching that is this suite's job.
+fn ok_or_unprovisioned<T>(what: &str, result: Result<T, telnyx::Error>) -> Option<T> {
+    match result {
+        Ok(v) => Some(v),
+        Err(telnyx::Error::Api(e)) if matches!(e.status.as_u16(), 401 | 403 | 404) => {
+            eprintln!(
+                "{what}: not provisioned on this account (status {})",
+                e.status
+            );
+            None
+        }
+        Err(other) => panic!("{what}: {other:?}"),
+    }
+}
+
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn balance_is_reachable_and_request_id_header_is_confirmed() {
@@ -102,4 +120,248 @@ async fn connections_list_parses() {
         .await
         .expect("list credential connections");
     eprintln!("{} credential connection(s) on page 1", page.data.len());
+}
+
+// ------------------------------------------------------------------------
+// Full-module read-only sweep: one cheap list/read per product area, so
+// every module's response models get checked against production.
+// ------------------------------------------------------------------------
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn number_orders_list_parses() {
+    let client = skip_without_key!();
+    let page = client
+        .number_orders()
+        .list(Default::default())
+        .await
+        .expect("list number orders");
+    eprintln!("{} number order(s) on page 1", page.data.len());
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn conferences_list_parses() {
+    let client = skip_without_key!();
+    let page = client
+        .conferences()
+        .list(Default::default())
+        .await
+        .expect("list conferences");
+    eprintln!("{} conference(s) on page 1", page.data.len());
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn call_control_applications_list_parses() {
+    let client = skip_without_key!();
+    let page = client
+        .call_control_applications()
+        .list(Default::default())
+        .await
+        .expect("list call control applications");
+    eprintln!("{} call control application(s) on page 1", page.data.len());
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn outbound_voice_profiles_list_parses() {
+    let client = skip_without_key!();
+    let page = client
+        .outbound_voice_profiles()
+        .list(Default::default())
+        .await
+        .expect("list outbound voice profiles");
+    eprintln!("{} outbound voice profile(s) on page 1", page.data.len());
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn telephony_credentials_list_parses() {
+    let client = skip_without_key!();
+    let page = client
+        .telephony_credentials()
+        .list(Default::default())
+        .await
+        .expect("list telephony credentials");
+    eprintln!("{} telephony credential(s) on page 1", page.data.len());
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn verify_profiles_list_parses() {
+    let client = skip_without_key!();
+    let page = client
+        .verify_profiles()
+        .list(Default::default())
+        .await
+        .expect("list verify profiles");
+    eprintln!("{} verify profile(s) on page 1", page.data.len());
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn lookup_of_an_owned_number_parses() {
+    let client = skip_without_key!();
+    // Free-tier lookup (no billed data sets) against a number we own, when
+    // the account has one.
+    let owned = client
+        .phone_numbers()
+        .list(telnyx::numbers::ListPhoneNumbersParams {
+            page_size: Some(1),
+            ..Default::default()
+        })
+        .await
+        .expect("list owned numbers");
+    let Some(number) = owned.data.first().and_then(|n| n.phone_number.clone()) else {
+        eprintln!("account owns no numbers — skipping lookup");
+        return;
+    };
+    let info = client
+        .number_lookup()
+        .lookup(&number, [])
+        .await
+        .expect("basic number lookup");
+    eprintln!(
+        "lookup of {number}: country {:?}",
+        info.country_code.as_deref()
+    );
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn detail_records_search_parses() {
+    let client = skip_without_key!();
+    let page = client
+        .detail_records()
+        .list(telnyx::reporting::ListDetailRecordsParams {
+            filter_date_range: Some("last_7_days".into()),
+            page_size: Some(5),
+            ..telnyx::reporting::ListDetailRecordsParams::of_type(
+                telnyx::reporting::DetailRecordType::Messaging,
+            )
+        })
+        .await
+        .expect("search detail records");
+    eprintln!("{} detail record(s)", page.data.len());
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn faxes_list_parses() {
+    let client = skip_without_key!();
+    let page = client
+        .faxes()
+        .list(Default::default())
+        .await
+        .expect("list faxes");
+    eprintln!("{} fax(es) on page 1", page.data.len());
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn texml_applications_list_parses() {
+    let client = skip_without_key!();
+    let page = client
+        .texml_applications()
+        .list(Default::default())
+        .await
+        .expect("list texml applications");
+    eprintln!("{} TeXML application(s) on page 1", page.data.len());
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn media_list_parses() {
+    let client = skip_without_key!();
+    let page = client.media().list().await.expect("list media");
+    eprintln!("{} stored media object(s)", page.data.len());
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn porting_orders_list_parses() {
+    let client = skip_without_key!();
+    let page = client
+        .porting_orders()
+        .list(Default::default())
+        .await
+        .expect("list porting orders");
+    eprintln!("{} porting order(s) on page 1", page.data.len());
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn portouts_list_parses() {
+    let client = skip_without_key!();
+    let page = client
+        .portouts()
+        .list(Default::default())
+        .await
+        .expect("list portouts");
+    eprintln!("{} portout(s) on page 1", page.data.len());
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn hosted_number_orders_list_parses() {
+    let client = skip_without_key!();
+    if let Some(page) = ok_or_unprovisioned(
+        "hosted number orders",
+        client
+            .messaging_hosted_number_orders()
+            .list(Default::default())
+            .await,
+    ) {
+        eprintln!("{} hosted number order(s) on page 1", page.data.len());
+    }
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn tendlc_brands_list_parses() {
+    let client = skip_without_key!();
+    if let Some(page) = ok_or_unprovisioned("10DLC brands", client.tendlc_brands().list().await) {
+        eprintln!(
+            "{} brand(s) (total {:?})",
+            page.records.len(),
+            page.total_records
+        );
+    }
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn sim_cards_list_parses() {
+    let client = skip_without_key!();
+    if let Some(page) = ok_or_unprovisioned(
+        "SIM cards",
+        client.sim_cards().list(Default::default()).await,
+    ) {
+        eprintln!("{} SIM card(s) on page 1", page.data.len());
+    }
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn sim_card_groups_list_parses() {
+    let client = skip_without_key!();
+    if let Some(page) = ok_or_unprovisioned(
+        "SIM card groups",
+        client.sim_card_groups().list(Default::default()).await,
+    ) {
+        eprintln!("{} SIM card group(s) on page 1", page.data.len());
+    }
+}
+
+#[tokio::test]
+#[ignore = "live API; requires TELNYX_TEST_API_KEY"]
+async fn ai_models_list_parses() {
+    let client = skip_without_key!();
+    let models = client.ai().models().await.expect("list AI models");
+    eprintln!("{} AI model(s) available", models.data.len());
+    assert!(
+        !models.data.is_empty(),
+        "the AI model catalog should never be empty"
+    );
 }

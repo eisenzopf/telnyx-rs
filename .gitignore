@@ -7,3 +7,7 @@
 
 # Scaffolder output is disposable raw material — curate into telnyx/src, never commit.
 /scaffold-out/
+
+# Raw webhook captures from examples/capture_webhook.rs — review + redact,
+# then promote deliberately into telnyx/tests/fixtures/.
+/captured_webhooks/

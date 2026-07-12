@@ -13,6 +13,14 @@ $ cargo xtask fetch-spec      # downloads the pinned OpenAPI spec (gitignored)
 $ cargo test -p telnyx --all-features
 ```
 
+### Live test tiers (optional, need a Telnyx account)
+
+| Tier | Command | Needs | Does |
+|---|---|---|---|
+| Read-only smoke | `TELNYX_TEST_API_KEY=… cargo test -p telnyx --all-features -- --ignored` | free API key | one cheap read per product module against production |
+| Write cycles | add `TELNYX_TEST_WRITE=1` to the above | same key | create→delete cycles on free resources (`telnyx-rs-smoke-*` names) |
+| Webhook capture | `cargo run -p telnyx --example capture_webhook` + a tunnel | `TELNYX_PUBLIC_KEY` | verifies + saves a redacted real delivery for promotion into fixtures |
+
 Everything CI checks, you can run locally:
 
 ```console
@@ -32,6 +40,7 @@ $ RUSTDOCFLAGS="-D warnings" cargo doc -p telnyx --all-features --no-deps
 | `cargo xtask scaffold <TAG>` | Emit draft models/params/ops into `scaffold-out/` |
 | `cargo xtask fixtures <TAG>` | Extract spec examples into `telnyx/tests/fixtures/` |
 | `cargo xtask drift <TAG>` | Diff scaffold output between the pin and a newer commit |
+| `cargo xtask conformance [--strict]` | Flag type-shape mismatches between drafts and shipped code (runs in CI; reviewed exceptions live in `spec/conformance-allow.txt` with justifications) |
 
 The upstream spec syncs multiple times per day — always work from the pinned
 SHA, and bump it deliberately (in its own commit, with `drift` reviewed).

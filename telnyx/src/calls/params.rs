@@ -318,9 +318,9 @@ pub struct BridgeParams {
     /// Ringtone country style (e.g. `us`, `de`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ringtone: Option<String>,
-    /// Hold instead of hanging up after an unbridge.
+    /// If `true`, hold this leg after unbridge instead of hanging it up.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub hold_after_unbridge: Option<String>,
+    pub hold_after_unbridge: Option<bool>,
     /// Park instead of hanging up after an unbridge (`self`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub park_after_unbridge: Option<String>,
@@ -1018,9 +1018,10 @@ pub struct TransferParams {
     /// Answering-machine detection tuning (see API docs).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub answering_machine_detection_config: Option<serde_json::Value>,
-    /// `frontend`, `backend`, or `disabled` early media handling.
+    /// If `false`, early media is not passed to the originating leg
+    /// (default `true`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub early_media: Option<String>,
+    pub early_media: Option<bool>,
     /// Custom `X-` headers for the INVITE.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub custom_headers: Option<Vec<CustomSipHeader>>,
