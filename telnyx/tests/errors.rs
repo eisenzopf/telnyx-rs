@@ -198,3 +198,42 @@ async fn shape_mismatch_is_a_decode_error_not_a_panic() {
     let err = client.get::<Expected>("/shape").await.unwrap_err();
     assert!(matches!(err, telnyx::Error::Decode { .. }), "{err}");
 }
+
+/// Secrets in response bodies must never reach error snippets — Telnyx
+/// credential-connection bodies contain live SIP passwords.
+#[tokio::test]
+async fn decode_error_snippet_masks_secrets() {
+    let (server, client) = common::start().await;
+    Mock::given(method("GET"))
+        .and(path("/credential_connections"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "data": [{
+                "user_name": "someuser",
+                "password": "hunter2-super-secret",
+                "api_key": "KEYabc123",
+                "inbound": {"simultaneous_ringing": 42} // wrong type → Decode error
+            }]
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let err = client
+        .credential_connections()
+        .list(Default::default())
+        .await
+        .unwrap_err();
+    let telnyx::Error::Decode { body_snippet, .. } = &err else {
+        panic!("expected Decode error, got {err:?}");
+    };
+    assert!(
+        !body_snippet.contains("hunter2-super-secret"),
+        "{body_snippet}"
+    );
+    assert!(!body_snippet.contains("KEYabc123"), "{body_snippet}");
+    assert!(body_snippet.contains("«redacted»"), "{body_snippet}");
+    assert!(
+        body_snippet.contains("someuser"),
+        "non-secrets stay: {body_snippet}"
+    );
+}

@@ -280,12 +280,96 @@ where
     }))
 }
 
-/// Truncate a byte slice into a lossy UTF-8 string of at most `max` characters.
+/// Truncate a byte slice into a lossy UTF-8 string of at most `max`
+/// characters, with values of secret-bearing JSON keys masked.
+///
+/// Error snippets end up in logs, terminals, and bug reports; Telnyx
+/// response bodies can contain live credentials (e.g. a credential
+/// connection's SIP `password`). Masking runs on the full body *before*
+/// truncation so a secret can't survive by straddling the cut.
 pub(crate) fn truncate_lossy(bytes: &[u8], max: usize) -> String {
-    let s = String::from_utf8_lossy(bytes);
+    let s = mask_sensitive(&String::from_utf8_lossy(bytes));
     let mut out: String = s.chars().take(max).collect();
     if s.chars().count() > max {
         out.push('…');
+    }
+    out
+}
+
+/// JSON keys whose string values are masked in error snippets
+/// (case-insensitive substring match).
+const SENSITIVE_KEY_PARTS: &[&str] = &["password", "secret", "token", "api_key", "authorization"];
+
+fn is_sensitive_key(key: &str) -> bool {
+    let lower = key.to_ascii_lowercase();
+    SENSITIVE_KEY_PARTS.iter().any(|p| lower.contains(p))
+}
+
+/// Read a JSON string literal starting at the `"` at `start`; returns the
+/// index one past the closing quote. `None` when unterminated (truncation).
+fn read_json_string(bytes: &[u8], start: usize) -> Option<usize> {
+    debug_assert_eq!(bytes.get(start), Some(&b'"'));
+    let mut i = start + 1;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' => i += 2,
+            b'"' => return Some(i + 1),
+            _ => i += 1,
+        }
+    }
+    None
+}
+
+/// Replace `"…"` values of sensitive-looking keys with `"«redacted»"`.
+/// Best-effort JSON-ish scan; non-JSON input passes through unchanged.
+fn mask_sensitive(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] != b'"' {
+            // Copy up to the next quote (or the end) in one go.
+            let next = s[i..].find('"').map_or(s.len(), |off| i + off);
+            out.push_str(&s[i..next]);
+            i = next;
+            continue;
+        }
+        let Some(key_end) = read_json_string(bytes, i) else {
+            // Unterminated string (truncated input) — copy the rest.
+            out.push_str(&s[i..]);
+            break;
+        };
+        out.push_str(&s[i..key_end]);
+        let key = &s[i + 1..key_end - 1];
+        i = key_end;
+
+        // Only strings in key position (followed by `:`) are candidates.
+        let mut j = i;
+        while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+            j += 1;
+        }
+        if j >= bytes.len() || bytes[j] != b':' || !is_sensitive_key(key) {
+            continue;
+        }
+        let mut k = j + 1;
+        while k < bytes.len() && bytes[k].is_ascii_whitespace() {
+            k += 1;
+        }
+        if k < bytes.len() && bytes[k] == b'"' {
+            match read_json_string(bytes, k) {
+                Some(value_end) => {
+                    out.push_str(&s[i..k]);
+                    out.push_str("\"«redacted»\"");
+                    i = value_end;
+                }
+                None => {
+                    // Value got cut off mid-secret — drop the partial value.
+                    out.push_str(&s[i..k]);
+                    out.push_str("\"«redacted»");
+                    i = bytes.len();
+                }
+            }
+        }
     }
     out
 }

@@ -43,7 +43,7 @@ mod params;
 
 pub use models::{
     ConnectionInbound, ConnectionOutbound, CredentialConnection, FqdnConnection, IpConnection,
-    OutboundVoiceProfile, TelephonyCredential,
+    OutboundVoiceProfile, SimultaneousRinging, TelephonyCredential,
 };
 pub use params::{
     CreateTelephonyCredentialParams, CredentialConnectionParams, FqdnConnectionParams,

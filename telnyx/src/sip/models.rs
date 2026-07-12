@@ -1,5 +1,18 @@
 //! SIP trunking response models.
 
+crate::open_enum! {
+    /// Simultaneous-ring setting of a credential connection.
+    ///
+    /// Despite the boolean-looking name, the wire type is this string enum
+    /// (confirmed against production; the spec agrees).
+    pub enum SimultaneousRinging {
+        /// Ring all registered endpoints at once.
+        Enabled => "enabled",
+        /// Ring the most recently registered endpoint only.
+        Disabled => "disabled",
+    }
+}
+
 /// Inbound call settings shared by credential/FQDN/IP connections. The
 /// `default_primary_*` fields apply only to the matching connection type.
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
@@ -33,9 +46,9 @@ pub struct ConnectionInbound {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shaken_stir_enabled: Option<bool>,
     /// Ring registered credential endpoints simultaneously (credential
-    /// connections).
+    /// connections). String enum on the wire: `enabled`/`disabled`.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub simultaneous_ringing: Option<bool>,
+    pub simultaneous_ringing: Option<SimultaneousRinging>,
     /// Use compact SIP headers.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sip_compact_headers_enabled: Option<bool>,
