@@ -9,6 +9,8 @@ semver policy).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-07-12
+
 ### Added
 
 - **Full API parity** (`generated` feature): machine-generated, documented,
