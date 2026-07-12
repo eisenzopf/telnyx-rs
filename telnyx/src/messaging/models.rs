@@ -101,12 +101,16 @@ pub struct Message {
     /// TCR campaign registration state.
     pub tcr_campaign_registered: Option<String>,
     /// When the message was received by Telnyx (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub received_at: Option<chrono::DateTime<chrono::Utc>>,
     /// When the message was sent to the carrier (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub sent_at: Option<chrono::DateTime<chrono::Utc>>,
     /// When the message reached a final state (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub completed_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Give-up time for delivery attempts (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub valid_until: Option<chrono::DateTime<chrono::Utc>>,
     /// Webhook URL delivery updates are sent to.
     pub webhook_url: Option<String>,
@@ -241,8 +245,10 @@ pub struct MessagingProfile {
     /// Secret for v1 webhook signing (legacy).
     pub v1_secret: Option<String>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 

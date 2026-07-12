@@ -95,8 +95,10 @@ pub struct SimCard {
     /// Model version of the record.
     pub version: Option<String>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -131,8 +133,10 @@ pub struct SimCardGroup {
     /// Wireless blocklist applied to the group.
     pub wireless_blocklist_id: Option<String>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 

@@ -98,8 +98,10 @@ pub struct Fax {
     /// Failover webhook URL.
     pub webhook_failover_url: Option<String>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 

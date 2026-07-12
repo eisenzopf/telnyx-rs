@@ -296,6 +296,33 @@ pub(crate) fn truncate_lossy(bytes: &[u8], max: usize) -> String {
     out
 }
 
+/// Like [`truncate_lossy`], but centered on `column` (a serde parse-error
+/// position) so the snippet shows the offending region instead of the body's
+/// start — a naive-datetime at byte 2000 is invisible in a head-truncated
+/// snippet.
+pub(crate) fn snippet_around(bytes: &[u8], column: usize, max: usize) -> String {
+    let s = String::from_utf8_lossy(bytes);
+    let chars: Vec<char> = s.chars().collect();
+    if chars.len() <= max {
+        return mask_sensitive(&s);
+    }
+    let half = max / 2;
+    let center = column.min(chars.len());
+    let start = center.saturating_sub(half);
+    let end = (center + half).min(chars.len());
+    let mut out = String::new();
+    if start > 0 {
+        out.push('…');
+    }
+    out.push_str(&mask_sensitive(
+        &chars[start..end].iter().collect::<String>(),
+    ));
+    if end < chars.len() {
+        out.push('…');
+    }
+    out
+}
+
 /// JSON keys whose string values are masked in error snippets
 /// (case-insensitive substring match).
 const SENSITIVE_KEY_PARTS: &[&str] = &["password", "secret", "token", "api_key", "authorization"];

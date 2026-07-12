@@ -59,6 +59,7 @@ pub struct CallInitiated {
     /// Tags on the number that received the call.
     pub tags: Option<Vec<String>>,
     /// When the leg started (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub start_time: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -89,6 +90,7 @@ pub struct CallAnswered {
     /// Tags on the number.
     pub tags: Option<Vec<String>>,
     /// When the leg started (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub start_time: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -127,6 +129,7 @@ pub struct CallHangup {
     /// Tags on the number.
     pub tags: Option<Vec<String>>,
     /// When the leg started (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub start_time: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -298,8 +301,10 @@ pub struct CallRecordingSaved {
     /// Public download URLs, when configured.
     pub public_recording_urls: Option<serde_json::Value>,
     /// When recording started (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub recording_started_at: Option<chrono::DateTime<chrono::Utc>>,
     /// When recording ended (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub recording_ended_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -391,6 +396,7 @@ pub struct ConferenceEvent {
     /// Your opaque state (base64).
     pub client_state: Option<String>,
     /// When it happened (RFC 3339; `created`/`ended` events).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub occurred_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Why the conference ended (`ended` events).
     pub reason: Option<String>,
@@ -562,6 +568,7 @@ pub struct ConferenceMediaEvent {
     /// URL of the audio being played (playback events).
     pub media_url: Option<String>,
     /// When it happened (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub occurred_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -590,7 +597,9 @@ pub struct ConferenceRecordingSaved {
     /// Public download URLs, when configured.
     pub public_recording_urls: Option<serde_json::Value>,
     /// When recording started (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub recording_started_at: Option<chrono::DateTime<chrono::Utc>>,
     /// When recording ended (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub recording_ended_at: Option<chrono::DateTime<chrono::Utc>>,
 }

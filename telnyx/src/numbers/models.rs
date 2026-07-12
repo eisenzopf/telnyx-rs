@@ -170,8 +170,10 @@ pub struct NumberOrder {
     /// Ids of per-country sub-orders.
     pub sub_number_orders_ids: Option<Vec<String>>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -218,8 +220,10 @@ pub struct NumberReservation {
     /// Errors encountered while reserving.
     pub errors: Option<serde_json::Value>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -236,12 +240,15 @@ pub struct ReservedPhoneNumber {
     /// Reservation state for this number.
     pub status: Option<String>,
     /// When the hold lapses (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub expired_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Errors encountered while reserving.
     pub errors: Option<serde_json::Value>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -304,12 +311,16 @@ pub struct PhoneNumber {
     /// User tags.
     pub tags: Option<Vec<String>>,
     /// When the number was purchased (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub purchased_at: Option<chrono::DateTime<chrono::Utc>>,
     /// When the number activated (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub activated_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -448,7 +459,9 @@ pub struct PhoneNumberMessagingSettings {
     /// Your organization id.
     pub organization_id: Option<String>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }

@@ -62,6 +62,7 @@ pub struct SendMessageParams {
     /// ISO 8601 time to send a scheduled message
     /// ([`Messages::schedule`](super::Messages::schedule)).
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub send_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 

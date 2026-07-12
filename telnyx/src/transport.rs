@@ -456,7 +456,8 @@ fn decode<T: serde::de::DeserializeOwned>(raw: &RawResponse) -> Result<T, Error>
     serde_json::from_slice(bytes).map_err(|source| Error::Decode {
         status: raw.status,
         request_id: raw.request_id.clone(),
-        body_snippet: truncate_lossy(&raw.body, 400),
+        // Centered on the parse error so the offending field is visible.
+        body_snippet: crate::error::snippet_around(&raw.body, source.column(), 400),
         source,
     })
 }

@@ -306,3 +306,24 @@ fn client_webhooks_accessor_uses_configured_key() {
         telnyx::Error::Config(_)
     ));
 }
+
+#[test]
+fn naive_occurred_at_parses_as_utc() {
+    // Newer Telnyx surfaces emit naive datetimes (no timezone) — the event
+    // envelope must tolerate both forms.
+    let body = serde_json::json!({
+        "data": {
+            "record_type": "event",
+            "event_type": "message.finalized",
+            "id": "evt_naive",
+            "occurred_at": "2026-07-12T04:10:38.392002",
+            "payload": {"record_type": "message"}
+        }
+    })
+    .to_string();
+    let event = telnyx::webhooks::unsafe_unwrap(body.as_bytes()).unwrap();
+    assert_eq!(
+        event.occurred_at.to_rfc3339(),
+        "2026-07-12T04:10:38.392002+00:00"
+    );
+}

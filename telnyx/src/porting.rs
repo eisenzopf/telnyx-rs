@@ -66,8 +66,10 @@ pub struct PortingOrder {
     /// Structured user feedback, when left.
     pub user_feedback: Option<serde_json::Value>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -315,10 +317,13 @@ pub struct Portout {
     /// The processing vendor.
     pub vendor: Option<String>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Record insertion time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub inserted_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 

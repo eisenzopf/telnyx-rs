@@ -24,8 +24,10 @@ pub struct Call {
     /// Duration in seconds (completed calls).
     pub call_duration: Option<i64>,
     /// When the call started (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub start_time: Option<chrono::DateTime<chrono::Utc>>,
     /// When the call ended (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub end_time: Option<chrono::DateTime<chrono::Utc>>,
     /// Recording id, when dialed with `record`.
     pub recording_id: Option<String>,
@@ -112,10 +114,13 @@ pub struct Conference {
     /// Region the conference is hosted in.
     pub region: Option<String>,
     /// When the conference expires (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub expires_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -146,8 +151,10 @@ pub struct ConferenceParticipant {
     /// Legs this supervisor whispers to.
     pub whisper_call_control_ids: Option<Vec<String>>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -191,8 +198,10 @@ pub struct CallControlApplication {
     /// User tags.
     pub tags: Option<Vec<String>>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 

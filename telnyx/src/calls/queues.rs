@@ -24,8 +24,10 @@ pub struct Queue {
     /// Average wait in seconds.
     pub average_wait_time_secs: Option<i64>,
     /// Creation time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Last update time (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
 }
 
@@ -54,6 +56,7 @@ pub struct QueueCall {
     /// Whether the call is still up.
     pub is_alive: Option<bool>,
     /// When it entered the queue (RFC 3339).
+    #[serde(default, deserialize_with = "crate::types::de_opt_datetime")]
     pub enqueued_at: Option<chrono::DateTime<chrono::Utc>>,
     /// Seconds waited so far.
     pub wait_time_secs: Option<i64>,

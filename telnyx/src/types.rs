@@ -22,6 +22,46 @@ pub struct Data<T> {
     pub data: T,
 }
 
+/// Parse a Telnyx timestamp leniently. Older surfaces send RFC 3339 with an
+/// offset (`2018-02-02T22:25:27.521992Z`); newer ones (Verify, AI, …) send
+/// *naive* datetimes (`2026-07-12T04:10:38.392002`), which are interpreted
+/// as UTC. Confirmed against production — chrono's plain RFC 3339 parser
+/// rejects the naive form with "premature end of input".
+pub(crate) fn parse_datetime(s: &str) -> Result<chrono::DateTime<chrono::Utc>, chrono::ParseError> {
+    chrono::DateTime::parse_from_rfc3339(s)
+        .map(|dt| dt.with_timezone(&chrono::Utc))
+        .or_else(|_| {
+            chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S%.f")
+                .map(|naive| naive.and_utc())
+        })
+}
+
+/// serde adapter: lenient `Option<DateTime<Utc>>` (see [`parse_datetime`]).
+pub(crate) fn de_opt_datetime<'de, D>(
+    d: D,
+) -> Result<Option<chrono::DateTime<chrono::Utc>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::Deserialize;
+    match Option::<String>::deserialize(d)? {
+        None => Ok(None),
+        Some(s) => parse_datetime(&s)
+            .map(Some)
+            .map_err(serde::de::Error::custom),
+    }
+}
+
+/// serde adapter: lenient required `DateTime<Utc>` (see [`parse_datetime`]).
+pub(crate) fn de_datetime<'de, D>(d: D) -> Result<chrono::DateTime<chrono::Utc>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::Deserialize;
+    let s = String::deserialize(d)?;
+    parse_datetime(&s).map_err(serde::de::Error::custom)
+}
+
 /// Inbound settings of a voice application (Call Control or TeXML).
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ApplicationInbound {

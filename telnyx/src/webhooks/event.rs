@@ -15,7 +15,7 @@ pub struct Event {
     /// What happened, e.g. `call.answered`. Always populated, even when the
     /// payload is not typed by this SDK version.
     pub event_type: EventType,
-    /// When the event occurred (RFC 3339).
+    /// When the event occurred (RFC 3339, or Telnyx's naive-UTC variant).
     pub occurred_at: chrono::DateTime<chrono::Utc>,
     /// The typed payload, or [`EventPayload::Other`] with the raw JSON.
     pub payload: EventPayload,
@@ -417,6 +417,7 @@ struct Envelope {
 struct EventData {
     event_type: String,
     id: String,
+    #[serde(deserialize_with = "crate::types::de_datetime")]
     occurred_at: chrono::DateTime<chrono::Utc>,
     #[serde(default)]
     payload: serde_json::Value,

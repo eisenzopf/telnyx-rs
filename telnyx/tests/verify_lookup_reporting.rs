@@ -271,3 +271,44 @@ async fn voicemail_settings_roundtrip() {
     // Field presence check for the escape-hatch shape too.
     let _: Value = json!(null);
 }
+
+/// Regression: Verify (and other newer surfaces) send *naive* datetimes
+/// without a timezone — chrono's plain RFC 3339 parser rejects them with
+/// "premature end of input". Body mirrors the production response that
+/// caught this (via curl, after two wrong theories about truncation).
+#[tokio::test]
+async fn verify_profile_parses_naive_datetimes() {
+    let (server, client) = common::start().await;
+    Mock::given(method("GET"))
+        .and(path("/verify_profiles"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "data": [{
+                "id": "4900019f-5485-1fbc-0a22-5fdf09210d6b",
+                "name": "telnyx-rs-smoke-verify-1",
+                "sms": {"app_name": null, "default_verification_timeout_secs": 300,
+                        "messaging_template_id": null, "code_length": null,
+                        "whitelisted_destinations": ["US"], "alpha_sender": "TELNYX"},
+                "call": null, "flashcall": null, "whatsapp": null,
+                "language": "en-US", "webhook_url": null, "webhook_failover_url": null,
+                "daily_spend_limit": "25.00", "daily_spend_limit_enabled": false,
+                "record_type": "verification_profile",
+                "created_at": "2026-07-12T04:10:38.392002",
+                "updated_at": "2026-07-12T04:10:38.392002"
+            }],
+            "meta": {"total_pages": 1, "total_results": 1, "page_number": 1, "page_size": 25}
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let page = client
+        .verify_profiles()
+        .list(Default::default())
+        .await
+        .unwrap();
+    let profile = &page.data[0];
+    assert_eq!(
+        profile.created_at.unwrap().to_rfc3339(),
+        "2026-07-12T04:10:38.392002+00:00"
+    );
+}
