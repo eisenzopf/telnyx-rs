@@ -89,3 +89,4 @@ jobs:
       # Deterministic: downloads the spec at the SHA pinned in spec/SPEC_SHA.
       - run: cargo xtask fetch-spec
       - run: cargo xtask conformance --strict
+      - run: cargo xtask safety --strict

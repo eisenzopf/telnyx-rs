@@ -87,6 +87,7 @@ axum = "0.8"
 base64 = "0.22"
 ed25519-dalek = "2.2"
 futures-util = "0.3"
+http = "1"
 serde_json = "1"
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
 wiremock = "0.6"

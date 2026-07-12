@@ -1,54 +1,16 @@
-//! Read-only smoke tests against the real Telnyx API.
-//!
-//! All `#[ignore]`d: they only run via `cargo test -- --ignored` (the
-//! live-smoke workflow), and they skip gracefully unless `TELNYX_TEST_API_KEY`
-//! is set. Read-only operations only — never anything that sends, buys, or
-//! mutates.
+//! S0 curated reads: one production check per curated module, ported from
+//! the original live_smoke.rs onto the tiered harness. Read-only by class;
+//! tolerant of unprovisioned products, never of decode failures.
 
 use futures_util::TryStreamExt;
-
-fn live_client() -> Option<telnyx::Client> {
-    let key = std::env::var("TELNYX_TEST_API_KEY").ok()?;
-    if key.is_empty() {
-        return None;
-    }
-    Some(telnyx::Client::new(key))
-}
-
-macro_rules! skip_without_key {
-    () => {
-        match live_client() {
-            Some(client) => client,
-            None => {
-                eprintln!("skipping: TELNYX_TEST_API_KEY is not set");
-                return;
-            }
-        }
-    };
-}
-
-/// Unwrap a live response, but tolerate 401/403/404 for products that may not
-/// be provisioned on the test account (wireless, 10DLC, …). Any *other*
-/// failure — above all `Error::Decode`, which means production disagrees with
-/// our models — still panics, because catching that is this suite's job.
-fn ok_or_unprovisioned<T>(what: &str, result: Result<T, telnyx::Error>) -> Option<T> {
-    match result {
-        Ok(v) => Some(v),
-        Err(telnyx::Error::Api(e)) if matches!(e.status.as_u16(), 401 | 403 | 404) => {
-            eprintln!(
-                "{what}: not provisioned on this account (status {})",
-                e.status
-            );
-            None
-        }
-        Err(other) => panic!("{what}: {other:?}"),
-    }
-}
 
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn balance_is_reachable_and_request_id_header_is_confirmed() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let raw = client
         .get::<serde_json::Value>("/balance")
         .send_raw()
@@ -67,7 +29,10 @@ async fn balance_is_reachable_and_request_id_header_is_confirmed() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn phone_numbers_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .phone_numbers()
         .list(telnyx::numbers::ListPhoneNumbersParams {
@@ -82,7 +47,10 @@ async fn phone_numbers_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn messaging_profiles_stream_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let profiles: Vec<_> = client
         .messaging_profiles()
         .list_stream(Default::default())
@@ -95,7 +63,10 @@ async fn messaging_profiles_stream_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn available_numbers_search_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let found = client
         .available_phone_numbers()
         .list(telnyx::numbers::SearchAvailablePhoneNumbersParams {
@@ -113,7 +84,10 @@ async fn available_numbers_search_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn connections_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .credential_connections()
         .list(Default::default())
@@ -130,7 +104,10 @@ async fn connections_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn number_orders_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .number_orders()
         .list(Default::default())
@@ -142,7 +119,10 @@ async fn number_orders_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn conferences_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .conferences()
         .list(Default::default())
@@ -154,7 +134,10 @@ async fn conferences_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn call_control_applications_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .call_control_applications()
         .list(Default::default())
@@ -166,7 +149,10 @@ async fn call_control_applications_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn outbound_voice_profiles_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .outbound_voice_profiles()
         .list(Default::default())
@@ -178,7 +164,10 @@ async fn outbound_voice_profiles_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn telephony_credentials_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .telephony_credentials()
         .list(Default::default())
@@ -190,7 +179,10 @@ async fn telephony_credentials_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn verify_profiles_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .verify_profiles()
         .list(Default::default())
@@ -202,7 +194,10 @@ async fn verify_profiles_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn lookup_of_an_owned_number_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     // Free-tier lookup (no billed data sets) against a number we own, when
     // the account has one.
     let owned = client
@@ -231,7 +226,10 @@ async fn lookup_of_an_owned_number_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn detail_records_search_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .detail_records()
         .list(telnyx::reporting::ListDetailRecordsParams {
@@ -249,7 +247,10 @@ async fn detail_records_search_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn faxes_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .faxes()
         .list(Default::default())
@@ -261,7 +262,10 @@ async fn faxes_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn texml_applications_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .texml_applications()
         .list(Default::default())
@@ -273,7 +277,10 @@ async fn texml_applications_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn media_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client.media().list().await.expect("list media");
     eprintln!("{} stored media object(s)", page.data.len());
 }
@@ -281,7 +288,10 @@ async fn media_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn porting_orders_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .porting_orders()
         .list(Default::default())
@@ -293,7 +303,10 @@ async fn porting_orders_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn portouts_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let page = client
         .portouts()
         .list(Default::default())
@@ -305,8 +318,11 @@ async fn portouts_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn hosted_number_orders_list_parses() {
-    let client = skip_without_key!();
-    if let Some(page) = ok_or_unprovisioned(
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
+    if let Some(page) = crate::harness::ok_or_unprovisioned(
         "hosted number orders",
         client
             .messaging_hosted_number_orders()
@@ -320,8 +336,13 @@ async fn hosted_number_orders_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn tendlc_brands_list_parses() {
-    let client = skip_without_key!();
-    if let Some(page) = ok_or_unprovisioned("10DLC brands", client.tendlc_brands().list().await) {
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
+    if let Some(page) =
+        crate::harness::ok_or_unprovisioned("10DLC brands", client.tendlc_brands().list().await)
+    {
         eprintln!(
             "{} brand(s) (total {:?})",
             page.records.len(),
@@ -333,8 +354,11 @@ async fn tendlc_brands_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn sim_cards_list_parses() {
-    let client = skip_without_key!();
-    if let Some(page) = ok_or_unprovisioned(
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
+    if let Some(page) = crate::harness::ok_or_unprovisioned(
         "SIM cards",
         client.sim_cards().list(Default::default()).await,
     ) {
@@ -345,8 +369,11 @@ async fn sim_cards_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn sim_card_groups_list_parses() {
-    let client = skip_without_key!();
-    if let Some(page) = ok_or_unprovisioned(
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
+    if let Some(page) = crate::harness::ok_or_unprovisioned(
         "SIM card groups",
         client.sim_card_groups().list(Default::default()).await,
     ) {
@@ -357,7 +384,10 @@ async fn sim_card_groups_list_parses() {
 #[tokio::test]
 #[ignore = "live API; requires TELNYX_TEST_API_KEY"]
 async fn ai_models_list_parses() {
-    let client = skip_without_key!();
+    let Some(ctx) = crate::harness::require_read().await else {
+        return;
+    };
+    let client = &ctx.client;
     let models = client.ai().models().await.expect("list AI models");
     eprintln!("{} AI model(s) available", models.data.len());
     assert!(

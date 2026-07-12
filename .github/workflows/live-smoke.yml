@@ -1,23 +1,44 @@
 name: live smoke
 
-# Read-only smoke tests against the real Telnyx API. Never runs on PRs.
-# Requires a TELNYX_TEST_API_KEY repo secret. All tests are #[ignore]d and
-# skip gracefully when the key is absent.
+# Live tests against the real Telnyx API, tiered by safety class (see
+# CONTRIBUTING.md). Scheduled runs are S0 (read-only) always; the S1 write
+# cycles are dispatch-only; the S2 spend tier NEVER runs in CI — it needs
+# verified-number account state and human eyes on the spend report.
 on:
   workflow_dispatch:
+    inputs:
+      tier:
+        description: "read = S0 sweep only; write = + S1 create/delete cycles"
+        type: choice
+        options: [read, write]
+        default: read
   schedule:
     - cron: "17 6 * * 1" # weekly, Monday 06:17 UTC
+
+# Never two live runs against the account at once.
+concurrency:
+  group: live-telnyx
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  smoke:
+  live:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p telnyx --all-features -- --ignored
+      - run: cargo test -p telnyx --all-features --test live -- --ignored --test-threads 1
         env:
           TELNYX_TEST_API_KEY: ${{ secrets.TELNYX_TEST_API_KEY }}
+          TELNYX_TEST_WRITE: ${{ github.event_name == 'workflow_dispatch' && inputs.tier == 'write' && '1' || '' }}
+      # Janitor forensics when something failed mid-cycle.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: janitor-ledger
+          path: target/telnyx-live/janitor.jsonl
+          if-no-files-found: ignore

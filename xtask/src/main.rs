@@ -11,6 +11,7 @@ mod fixtures;
 mod generate;
 mod naming;
 mod render;
+mod safety;
 mod spec;
 
 use std::path::{Path, PathBuf};
@@ -107,6 +108,11 @@ fn run() -> Result {
             conformance::conformance(strict)
         }
         "generate" => generate::generate(),
+        "safety" => {
+            let strict = args.contains("--strict");
+            let do_seed = args.contains("--seed");
+            safety::safety_cmd(strict, do_seed)
+        }
         other => {
             eprint!("{HELP}");
             Err(format!("unknown command `{other}`").into())

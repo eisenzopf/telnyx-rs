@@ -50,12 +50,19 @@ struct GeneratedOp {
     test_args: String,
     canned_status: u16,
     canned_body: Option<String>,
+    /// Full call expression for the live S0 read sweep, when this op
+    /// qualifies (parameterless GET, no required query, classified S0).
+    sweep_call: Option<String>,
 }
 
 pub fn generate() -> Result {
     let spec_v = spec::load()?;
     let pin = fetch::read_pin()?;
     let curated = curated_ops()?;
+    // The safety manifest gates the live read sweep; structural problems and
+    // stale entries fail generation outright.
+    let manifest = crate::safety::load_manifest()?;
+    crate::safety::validate(&spec_v, &manifest, false)?;
 
     // Group every uncovered operation by its first tag; merge tags that
     // collapse to the same module name (the spec has near-duplicate tags).
@@ -113,7 +120,7 @@ pub fn generate() -> Result {
     let mut accessors = String::new();
 
     for (module, (tags, ops)) in &modules {
-        let (source, mut gen_ops) = render_module(&spec_v, module, tags, ops, short)?;
+        let (source, mut gen_ops) = render_module(&spec_v, &manifest, module, tags, ops, short)?;
         fs::write(out_dir.join(format!("{module}.rs")), source)?;
         all_ops.append(&mut gen_ops);
 
@@ -140,11 +147,22 @@ pub fn generate() -> Result {
         render_tests(&all_ops, short),
     )?;
 
+    // The live S0 read sweep (part of the tests/live binary).
+    let sweep_ops: Vec<&GeneratedOp> = all_ops
+        .iter()
+        .filter(|op| op.sweep_call.is_some())
+        .collect();
+    fs::write(
+        repo_root().join("telnyx/tests/live/generated_read_sweep.rs"),
+        render_live_sweep(&sweep_ops, short),
+    )?;
+
     // Best-effort formatting.
     let mut files: Vec<_> = fs::read_dir(&out_dir)?
         .filter_map(|e| e.ok().map(|e| e.path()))
         .collect();
     files.push(repo_root().join("telnyx/tests/generated_api.rs"));
+    files.push(repo_root().join("telnyx/tests/live/generated_read_sweep.rs"));
     let _ = std::process::Command::new("rustfmt")
         .arg("--edition")
         .arg("2024")
@@ -152,10 +170,11 @@ pub fn generate() -> Result {
         .status();
 
     println!(
-        "generated {} module(s), {} operation(s), {} test entries",
+        "generated {} module(s), {} operation(s), {} test entries, {} live-sweep read(s)",
         modules.len(),
         total,
-        all_ops.len()
+        all_ops.len(),
+        sweep_ops.len()
     );
     Ok(())
 }
@@ -220,7 +239,7 @@ fn module_ident(tag: &str) -> String {
 /// Erase parameter names from a path template so curated and spec paths
 /// compare equal regardless of how the placeholder was named
 /// (`/phone_numbers/{id}` == `/phone_numbers/{phone_number_id}`).
-fn normalize_template(path: &str) -> String {
+pub fn normalize_template(path: &str) -> String {
     let mut out = String::new();
     let mut rest = path;
     while let Some(start) = rest.find('{') {
@@ -240,6 +259,7 @@ fn normalize_template(path: &str) -> String {
 
 fn render_module(
     spec_v: &Value,
+    manifest: &crate::safety::Manifest,
     module: &str,
     tags: &BTreeSet<String>,
     ops: &[OwnedOp],
@@ -338,6 +358,35 @@ fn render_module(
             resp.rust_type
         ));
 
+        // Live S0 read-sweep qualification: parameterless GET, no *required*
+        // query parameter, classified S0 in the safety manifest.
+        let has_required_query = query_fields
+            .iter()
+            .any(|(_, p)| p.get("required").and_then(Value::as_bool) == Some(true));
+        let sweep_call = if owned.method == "get"
+            && path_args.is_empty()
+            && !has_required_query
+            && manifest.classify("GET", &normalize_template(&owned.path))
+                == crate::safety::Class::S0
+        {
+            let call_args = match &query_struct {
+                None => String::new(),
+                Some(qs) => {
+                    let has_page_size = query_fields.iter().any(|(name, _)| name == "page[size]");
+                    if has_page_size {
+                        format!(
+                            "telnyx::generated::{module}::{qs} {{ page_size: Some(1), ..Default::default() }}"
+                        )
+                    } else {
+                        "Default::default()".to_string()
+                    }
+                }
+            };
+            Some(format!("c.generated().{module}().{fn_name}({call_args})"))
+        } else {
+            None
+        };
+
         gen_ops.push(GeneratedOp {
             module: module.to_string(),
             accessor: module.to_string(),
@@ -347,6 +396,7 @@ fn render_module(
             test_args: test_args.join(", "),
             canned_status: resp.canned_status,
             canned_body: resp.canned_body,
+            sweep_call,
         });
     }
 
@@ -561,6 +611,67 @@ fn render_tests(ops: &[GeneratedOp], short: &str) -> String {
         let end = ((k + 1) * chunk).min(ops.len());
         out.push_str(&format!(
             "#[tokio::test]\nasync fn generated_ops_{start:04}_{end:04}() {{\n    run_range({start}..{end}).await;\n}}\n\n"
+        ));
+    }
+    out
+}
+
+fn render_live_sweep(ops: &[&GeneratedOp], short: &str) -> String {
+    let mut out = format!(
+        "//! GENERATED by `cargo xtask generate` from spec commit `{short}` — do not edit.\n\
+         //!\n\
+         //! The live S0 read sweep: every parameterless generated-tier GET that\n\
+         //! `spec/safety-classes.txt` classifies S0, called once against production.\n\
+         //! Tolerates unprovisioned products (401/403/404); HARD-FAILS on any decode\n\
+         //! error — catching spec-vs-production drift is this sweep's purpose.\n\n\
+         use futures_util::future::BoxFuture;\n\n\
+         type Call = for<'a> fn(&'a telnyx::Client) -> BoxFuture<'a, Result<(), telnyx::Error>>;\n\n\
+         struct SweepEntry {{\n    name: &'static str,\n    path: &'static str,\n    call: Call,\n}}\n\n"
+    );
+
+    let mut fns = String::new();
+    let mut entries = String::new();
+    for (i, op) in ops.iter().enumerate() {
+        let name = format!("{}::{}", op.module, op.fn_name);
+        let call = op.sweep_call.as_deref().expect("sweep ops carry a call");
+        fns.push_str(&format!(
+            "fn sweep_{i}<'a>(c: &'a telnyx::Client) -> BoxFuture<'a, Result<(), telnyx::Error>> {{\n    Box::pin(async move {{ {call}.await.map(|_| ()) }})\n}}\n"
+        ));
+        entries.push_str(&format!(
+            "    SweepEntry {{ name: {name:?}, path: {:?}, call: sweep_{i} }},\n",
+            op.test_path
+        ));
+    }
+    out.push_str(&fns);
+    out.push_str(&format!(
+        "\nstatic ENTRIES: &[SweepEntry] = &[\n{entries}];\n\n"
+    ));
+    out.push_str(
+        "async fn run_range(range: std::ops::Range<usize>) {\n\
+         \x20   let Some(ctx) = crate::harness::require_read().await else {\n\
+         \x20       return;\n\
+         \x20   };\n\
+         \x20   let mut failures: Vec<String> = Vec::new();\n\
+         \x20   for entry in &ENTRIES[range] {\n\
+         \x20       match (entry.call)(&ctx.client).await {\n\
+         \x20           Ok(()) => {}\n\
+         \x20           Err(e) if crate::harness::is_unprovisioned(&e) => {\n\
+         \x20               eprintln!(\"{}: not provisioned ({})\", entry.name, e);\n\
+         \x20           }\n\
+         \x20           Err(e) => failures.push(format!(\"{} ({}): {e:?}\", entry.name, entry.path)),\n\
+         \x20       }\n\
+         \x20       crate::harness::interop_delay().await;\n\
+         \x20   }\n\
+         \x20   assert!(failures.is_empty(), \"sweep failures:\\n{}\", failures.join(\"\\n\"));\n\
+         }\n\n",
+    );
+    let chunk = 25usize;
+    let chunks = ops.len().div_ceil(chunk);
+    for k in 0..chunks {
+        let start = k * chunk;
+        let end = ((k + 1) * chunk).min(ops.len());
+        out.push_str(&format!(
+            "#[tokio::test]\n#[ignore = \"live API; requires TELNYX_TEST_API_KEY\"]\nasync fn read_sweep_{start:04}_{end:04}() {{\n    run_range({start}..{end}).await;\n}}\n\n"
         ));
     }
     out

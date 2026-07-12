@@ -1,23 +1,37 @@
-//! Send an SMS.
+//! Runbook: send one real SMS (S3 — costs money, leaves the account).
+//!
+//! Destinations come from validated env vars, never positional args — a
+//! mistyped positional number texts a stranger.
 //!
 //! ```console
 //! $ export TELNYX_API_KEY=KEY...
-//! $ cargo run --example send_sms -- +13125550101 +13125550102 "hello from telnyx-rs"
+//! $ export TELNYX_SMS_TO=+13125550101      # a number you control
+//! $ export TELNYX_SMS_FROM=+13125550102    # an SMS-enabled number on your account
+//! $ cargo run --example send_sms -- "hello from telnyx-rs"     # add --yes to skip the prompt
 //! ```
-//!
-//! (`from` must be an SMS-enabled number on your account; sending costs money.)
+
+mod common;
 
 use telnyx::messaging::SendMessageParams;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let mut args = std::env::args().skip(1);
-    let (Some(to), Some(from)) = (args.next(), args.next()) else {
-        anyhow::bail!("usage: send_sms <to E.164> <from E.164> [text]");
-    };
-    let text = args
-        .next()
+    let to = common::env_e164("TELNYX_SMS_TO")?;
+    let from = common::env_e164("TELNYX_SMS_FROM")?;
+    let text = std::env::args()
+        .skip(1)
+        .find(|a| a != "--yes")
         .unwrap_or_else(|| "hello from telnyx-rs".to_string());
+
+    common::Plan {
+        title: "send one SMS",
+        actions: vec![
+            format!("POST /messages: {from} → {to}"),
+            format!("text: {text:?}"),
+        ],
+        est_cost: Some("~1–2¢ (per-message rate for the from-number's country)".into()),
+    }
+    .confirm()?;
 
     let client = telnyx::Client::from_env()?;
     let message = client
@@ -35,12 +49,6 @@ async fn main() -> anyhow::Result<()> {
             "s"
         },
     );
-    for recipient in message.to.unwrap_or_default() {
-        println!(
-            "  → {}: {}",
-            recipient.phone_number.as_deref().unwrap_or("?"),
-            recipient.status.map(|s| s.to_string()).unwrap_or_default(),
-        );
-    }
+    println!("nothing was created that needs cleanup");
     Ok(())
 }

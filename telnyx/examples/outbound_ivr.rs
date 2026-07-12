@@ -5,9 +5,12 @@
 //!
 //! ```console
 //! $ export TELNYX_API_KEY=KEY... TELNYX_PUBLIC_KEY=...
-//! $ cargo run --example outbound_ivr -- \
-//!       +13125550101 +13125550102 <connection_id> https://your-tunnel.example/webhooks/telnyx
+//! $ export TELNYX_CALL_TO=+13125550101 TELNYX_CALL_FROM=+13125550102
+//! $ export TELNYX_CONNECTION_ID=1234567890 TELNYX_WEBHOOK_URL=https://your-tunnel.example/webhooks/telnyx
+//! $ cargo run --example outbound_ivr        # add --yes to skip the prompt
 //! ```
+
+mod common;
 
 use axum::Router;
 use axum::extract::State;
@@ -25,12 +28,23 @@ struct App {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let mut args = std::env::args().skip(1);
-    let (Some(to), Some(from), Some(connection_id), Some(webhook_url)) =
-        (args.next(), args.next(), args.next(), args.next())
-    else {
-        anyhow::bail!("usage: outbound_ivr <to> <from> <connection_id> <public webhook url>");
-    };
+    // Runbook conventions (S3): everything comes from validated env vars —
+    // the webhook URL validator is exactly where a `<your-subdomain>`
+    // placeholder once slipped into live config.
+    let to = common::env_e164("TELNYX_CALL_TO")?;
+    let from = common::env_e164("TELNYX_CALL_FROM")?;
+    let connection_id = common::env_id("TELNYX_CONNECTION_ID")?;
+    let webhook_url = common::env_url("TELNYX_WEBHOOK_URL")?;
+
+    common::Plan {
+        title: "dial one outbound IVR call",
+        actions: vec![
+            format!("POST /calls: {from} → {to} on connection {connection_id}"),
+            format!("events to {webhook_url}; speak a menu, gather a digit, hang up"),
+        ],
+        est_cost: Some("per-minute voice rate for one short call (~1¢)".into()),
+    }
+    .confirm()?;
 
     let app = App {
         client: telnyx::Client::from_env()?,

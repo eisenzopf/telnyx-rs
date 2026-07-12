@@ -150,12 +150,17 @@ next.
 
 ## Examples
 
+Read-only examples run directly; side-effectful ones are **runbooks** that
+print a plan (actions + estimated cost) and require confirmation, with every
+destination coming from validated env vars:
+
 ```console
-$ cargo run --example send_sms -- +13125550101 +13125550102 "hi"
-$ cargo run --example search_and_order_number -- US
-$ cargo run --example list_all_numbers
-$ cargo run --example webhook_server
-$ cargo run --example outbound_ivr -- <to> <from> <connection_id> <public-webhook-url>
+$ cargo run --example search_and_order_number -- US            # read-only search
+$ cargo run --example list_all_numbers                         # read-only
+$ cargo run --example webhook_server                           # local server
+$ TELNYX_SMS_TO=+1… TELNYX_SMS_FROM=+1… cargo run --example send_sms -- "hi"   # confirmed runbook
+$ cargo run --example buy_and_release_number -- US             # confirmed runbook (spends money)
+$ cargo run --example tendlc_dry_run                           # validates 10DLC payloads; never submits
 ```
 
 ## Cargo features
@@ -193,6 +198,18 @@ telnyx = { version = "0.1", default-features = false, features = ["messaging", "
 - **SemVer**: pre-1.0, breaking changes only in 0.x minor bumps, checked with
   cargo-semver-checks. Additive API drift (new fields, new enum values) is
   non-breaking by construction.
+
+## Testing
+
+Every operation has a mocked wire test (no network needed): `cargo test -p
+telnyx --all-features`. Live testing against production is a four-tier,
+env-gated safety ladder — read-only → reversible writes → spend-capped
+billables → human-confirmed runbooks — where the automated tiers are
+incident-proof by classification: every operation carries a reviewed safety
+class ([`spec/safety-classes.txt`](spec/safety-classes.txt)) and unclassified
+writes are never automated. Details in [CONTRIBUTING.md](CONTRIBUTING.md);
+the dangerous flows (real sends, purchases) live as confirmed runbooks under
+[`telnyx/examples/`](telnyx/examples/).
 
 ## Contributing
 

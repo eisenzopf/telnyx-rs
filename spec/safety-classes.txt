@@ -1,0 +1,52 @@
+# Safety-class overrides for live testing — see CONTRIBUTING.md.
+# Grammar:  <S1|S2|S3|live-skip> <METHOD> <path-template>  # justification
+# Paths use {} placeholders. Anything not listed: GET => S0, any write => S3.
+# GETs can only be demoted. `live-skip` excludes a GET from the read sweep.
+#
+# S1 review criteria (ALL must hold): no per-call or recurring charge per the
+# Telnyx pricing pages; a DELETE exists in the same family; zero external
+# visibility (nothing leaves the account); resource accepts a name we can
+# prefix with `telnyx-rs-smoke-`. Reviewed 2026-07-11 against the live write
+# cycles that already ran safely on a real trial account.
+
+S1 POST /messaging_profiles  # free config; create/delete cycle proven live; smoke-named via `name`
+S1 PATCH /messaging_profiles/{}  # rename/update of a smoke-named profile; free
+S1 DELETE /messaging_profiles/{}  # cleanup arm of the cycle + sweeper
+S1 POST /outbound_voice_profiles  # free config; cycle proven live; smoke-named via `name`
+S1 PATCH /outbound_voice_profiles/{}  # update of a smoke-named profile; free
+S1 DELETE /outbound_voice_profiles/{}  # cleanup arm of the cycle + sweeper
+S1 POST /texml_applications  # free config; cycle proven live; smoke-named via `friendly_name`
+S1 PATCH /texml_applications/{}  # update of a smoke-named application; free
+S1 DELETE /texml_applications/{}  # cleanup arm of the cycle + sweeper
+S1 POST /verify_profiles  # free config (creation is free; TRIGGERS are S2); smoke-named via `name`
+S1 PATCH /verify_profiles/{}  # update of a smoke-named profile; free
+S1 DELETE /verify_profiles/{}  # cleanup arm of the cycle + sweeper
+S1 POST /call_control_applications  # free config; smoke-named via `application_name`
+S1 PATCH /call_control_applications/{}  # update of a smoke-named application; free
+S1 DELETE /call_control_applications/{}  # cleanup arm of the cycle + sweeper
+S1 POST /credential_connections  # free config; smoke-named via `connection_name`; no number attached
+S1 PATCH /credential_connections/{}  # update of a smoke-named connection; free
+S1 DELETE /credential_connections/{}  # cleanup arm of the cycle + sweeper
+S1 POST /fqdn_connections  # free config; smoke-named via `connection_name`
+S1 PATCH /fqdn_connections/{}  # update of a smoke-named connection; free
+S1 DELETE /fqdn_connections/{}  # cleanup arm of the cycle + sweeper
+S1 POST /ip_connections  # free config; smoke-named via `connection_name`
+S1 PATCH /ip_connections/{}  # update of a smoke-named connection; free
+S1 DELETE /ip_connections/{}  # cleanup arm of the cycle + sweeper
+S1 POST /telephony_credentials  # free credential record (token minting under /{}/token stays S3)
+S1 PATCH /telephony_credentials/{}  # update of a smoke-named credential; free
+S1 DELETE /telephony_credentials/{}  # cleanup arm of the cycle + sweeper
+S1 POST /billing_groups  # free organizational grouping; smoke-named via `name`
+S1 PATCH /billing_groups/{}  # rename of a smoke-named group; free
+S1 DELETE /billing_groups/{}  # cleanup arm of the cycle + sweeper
+S1 POST /sim_card_groups  # free grouping (SIM purchase/activation is elsewhere and S3)
+S1 PATCH /sim_card_groups/{}  # update of a smoke-named group; free
+S1 DELETE /sim_card_groups/{}  # cleanup arm of the cycle + sweeper
+S1 POST /addresses  # free address record (emergency/regulatory USE of addresses is S3)
+S1 DELETE /addresses/{}  # cleanup arm; no PATCH exists for addresses
+
+S2 POST /verifications/sms  # ~5c per trigger; harness restricts destination to the account's own verified number
+S2 GET /number_lookup/{}  # billed 1-2c when carrier/caller-name data sets are requested; harness meters it
+S2 POST /ai/chat/completions  # ~1c with the max_tokens cap the billable test always sets
+
+live-skip GET /oauth/authorize  # interactive OAuth authorization page, not a JSON read

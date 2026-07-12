@@ -13,13 +13,51 @@ $ cargo xtask fetch-spec      # downloads the pinned OpenAPI spec (gitignored)
 $ cargo test -p telnyx --all-features
 ```
 
-### Live test tiers (optional, need a Telnyx account)
+### Live testing: the safety ladder
 
-| Tier | Command | Needs | Does |
+Every one of the spec's operations has a **safety class** deciding how it may
+touch production. Classification is fail-safe: unlisted GETs are S0, unlisted
+writes are S3, and overrides live in [`spec/safety-classes.txt`](spec/safety-classes.txt)
+with a mandatory justification per line (validated by `cargo xtask safety
+--strict`, which runs in CI).
+
+| Tier | Class | Env (additive) | What runs |
 |---|---|---|---|
-| Read-only smoke | `TELNYX_TEST_API_KEY=… cargo test -p telnyx --all-features -- --ignored` | free API key | one cheap read per product module against production |
-| Write cycles | add `TELNYX_TEST_WRITE=1` to the above | same key | create→delete cycles on free resources (`telnyx-rs-smoke-*` names) |
-| Webhook capture | `cargo run -p telnyx --example capture_webhook` + a tunnel | `TELNYX_PUBLIC_KEY` | verifies + saves a redacted real delivery for promotion into fixtures |
+| 0 | **S0** read | `TELNYX_TEST_API_KEY` | curated reads + the generated ~200-op read sweep |
+| 1 | **S1** reversible-write | + `TELNYX_TEST_WRITE=1` | create→mutate→delete cycles on free config (`telnyx-rs-smoke-*`, janitor-protected) |
+| 2 | **S2** billable-benign | + `TELNYX_TEST_SPEND_CENTS=25` | spend-metered billables; destinations are ONLY the account's own verified number |
+| 3 | **S3** never-automate | n/a | `cargo run --example …` runbooks with a printed plan + typed confirmation |
+
+One command runs whatever the env unlocks (everything else skips loudly):
+
+```console
+$ TELNYX_TEST_API_KEY=KEY… [TELNYX_TEST_WRITE=1] [TELNYX_TEST_SPEND_CENTS=25] \
+    cargo test -p telnyx --all-features --test live -- --ignored --test-threads 1
+```
+
+**Classifying a new operation**: writes default to S3 (never automated). To
+promote one to S1/S2, add a line to `spec/safety-classes.txt` with a real
+justification (S1 requires: free per pricing pages, DELETE in the family,
+zero external visibility, smoke-nameable). Live tests declare what they
+exercise with `/// covers: METHOD /path (S1)` markers, cross-checked by
+`cargo xtask safety --strict`.
+
+**The janitor** (`tests/live/harness.rs`): every write cycle ledgers its
+*intent* to `target/telnyx-live/janitor.jsonl` before creating, deletes
+before asserting, survives panics in the middle, and replays open ledger
+entries at the start of every write run (deleting by id, or by
+`telnyx-rs-smoke-*` name when a create's response never yielded an id). Full
+recovery on demand: run the `sweeper` test. Drill it with
+`TELNYX_TEST_CRASH_AFTER_CREATE=<kind>` — the process aborts mid-cycle and
+the next run recovers the orphan.
+
+**Spec bumps**: stale manifest entries fail `cargo xtask generate`; review
+the `generated_read_sweep.rs` diff for newly swept GETs (a new *billable* GET
+should be demoted with an `S2`/`live-skip` line).
+
+**Webhook capture** (unchanged): `cargo run -p telnyx --example capture_webhook`
+plus a tunnel and `TELNYX_PUBLIC_KEY` verifies + saves a redacted real
+delivery for promotion into fixtures.
 
 Everything CI checks, you can run locally:
 

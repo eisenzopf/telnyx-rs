@@ -1,20 +1,18 @@
-//! Search available numbers and (optionally) buy the first hit.
+//! Search available numbers (S0 — read-only, free).
 //!
 //! ```console
 //! $ export TELNYX_API_KEY=KEY...
-//! $ cargo run --example search_and_order_number -- US            # search only
-//! $ cargo run --example search_and_order_number -- US --order    # BUYS the first hit
+//! $ cargo run --example search_and_order_number -- US
 //! ```
+//!
+//! Purchasing moved to the `buy_and_release_number` runbook, which prints a
+//! plan and requires confirmation — this example never spends money.
 
-use telnyx::numbers::{
-    CreateNumberOrderParams, NumberFeatureName, SearchAvailablePhoneNumbersParams,
-};
+use telnyx::numbers::{NumberFeatureName, SearchAvailablePhoneNumbersParams};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let mut args = std::env::args().skip(1);
-    let country = args.next().unwrap_or_else(|| "US".to_string());
-    let place_order = args.next().as_deref() == Some("--order");
+    let country = std::env::args().nth(1).unwrap_or_else(|| "US".to_string());
 
     let client = telnyx::Client::from_env()?;
 
@@ -50,21 +48,8 @@ async fn main() -> anyhow::Result<()> {
                 .unwrap_or(""),
         );
     }
-
-    if !place_order {
-        println!("\n(pass --order to purchase the first hit — this costs money)");
-        return Ok(());
-    }
-
-    let first = found.data[0].phone_number.clone().unwrap();
-    let order = client
-        .number_orders()
-        .create(CreateNumberOrderParams::for_numbers([first.clone()]))
-        .await?;
     println!(
-        "\nordered {first}: order {} is {:?}",
-        order.id.as_deref().unwrap_or("?"),
-        order.status
+        "\n(to purchase, use the confirmed runbook: cargo run --example buy_and_release_number)"
     );
     Ok(())
 }
