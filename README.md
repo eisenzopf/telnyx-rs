@@ -1,10 +1,8 @@
 # telnyx-rs
 
-<!-- TODO(release): replace OWNER and uncomment once published
 [![crates.io](https://img.shields.io/crates/v/telnyx.svg)](https://crates.io/crates/telnyx)
 [![docs.rs](https://img.shields.io/docsrs/telnyx)](https://docs.rs/telnyx)
-[![CI](https://github.com/OWNER/telnyx-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/telnyx-rs/actions/workflows/ci.yml)
--->
+[![CI](https://github.com/eisenzopf/telnyx-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/eisenzopf/telnyx-rs/actions/workflows/ci.yml)
 
 An async Rust SDK for the [Telnyx API](https://developers.telnyx.com) —
 messaging, voice / Call Control, phone numbers, SIP trunking, and Ed25519
